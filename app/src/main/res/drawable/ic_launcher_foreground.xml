@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand mark (matches the Play Store icon): sun, solar panel, charging battery and bolt.
+     Drawn in the 512 design grid, scaled into the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.125" android:scaleY="0.125" android:translateX="22.4" android:translateY="22.75">
+        <path android:strokeColor="#FFF5B301" android:strokeWidth="12" android:strokeLineCap="round"
+            android:pathData="M418.0,150.0L448.0,150.0M409.2,183.0L424.7,192.0M385.0,207.2L400.0,233.1M352.0,216.0L352.0,234.0M319.0,207.2L304.0,233.1M294.8,183.0L279.3,192.0M286.0,150.0L256.0,150.0M294.8,117.0L279.3,108.0M319.0,92.8L304.0,66.9M352.0,84.0L352.0,66.0M385.0,92.8L400.0,66.9M409.2,117.0L424.7,108.0" />
+        <path android:fillColor="#FFF5B301" android:pathData="M352,150m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0" />
+        <path android:fillColor="#FF2F5C9E" android:strokeColor="#FFCFE0F7" android:strokeWidth="6" android:strokeLineJoin="round"
+            android:pathData="M88,300L248,300L218,420L58,420Z" />
+        <path android:strokeColor="#FF9EC1F0" android:strokeWidth="4" android:pathData="M141,300L111,420M195,300L165,420M73,360L233,360" />
+        <path android:fillColor="#FF0E1A2C" android:strokeColor="#FFFFFFFF" android:strokeWidth="12"
+            android:pathData="M194,250h178a26,26 0,0 1,26 26v98a26,26 0,0 1,-26 26h-178a26,26 0,0 1,-26 -26v-98a26,26 0,0 1,26 -26z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M398,296h15a7,7 0,0 1,7 7v44a7,7 0,0 1,-7 7h-15z" />
+        <path android:fillColor="#FF22C55E" android:pathData="M188,270h44v110h-44zM240,270h44v110h-44zM292,270h44v110h-44z" />
+        <path android:fillColor="#FFF5B301" android:strokeColor="#FF0A1322" android:strokeWidth="10" android:strokeLineJoin="round"
+            android:pathData="M300,196L222,318H276L250,446L344,300H288Z" />
+    </group>
+</vector>
