@@ -24,7 +24,18 @@ data class BatteryPlan(
     val systemVoltage: Int,
     val requiredWh: Int,
     val storedWh: Int,
-)
+    /** Batteries wired in series in each string. */
+    val series: Int = count,
+    /** Number of series strings wired in parallel. */
+    val strings: Int = 1,
+) {
+    val wiring: String
+        get() = when {
+            count <= 1 -> "single battery"
+            strings <= 1 -> "$series in series"
+            else -> "$strings parallel strings of $series in series"
+        }
+}
 
 data class SizingResult(
     val minVa: Int,
@@ -34,7 +45,12 @@ data class SizingResult(
     val dcAmps: Double,
     val cableMm2: Int,
     val fuseAmps: Int,
-)
+    /** Parallel cable runs needed when one cable can't carry the current. */
+    val cableRuns: Int = 1,
+) {
+    /** DC current too high for a sensible single run: a higher system voltage is the real fix. */
+    val highCurrent: Boolean get() = cableRuns > 1
+}
 
 data class SolarResult(
     val minArrayWatts: Int,
@@ -130,28 +146,56 @@ object PowerCalc {
         val pick = sizes.firstOrNull { it >= ah } ?: sizes.last()
         val total = count * strings
         val amps = loadWatts / (s.inverterEfficiency / 100.0) / sysV
+        val cable = cableRunsFor(amps)
         return SizingResult(
             minVa = minVa,
             inverterVa = recommendInverter(minVa),
             energyWh = energy.roundToInt(),
-            battery = BatteryPlan(total, pick, sysV, required.roundToInt(), (pick * cellV * total).roundToInt()),
+            battery = BatteryPlan(total, pick, sysV, required.roundToInt(), (pick * cellV * total).roundToInt(), series = count, strings = strings),
             dcAmps = amps,
-            cableMm2 = cableFor(amps),
+            cableMm2 = cable.mm2,
             fuseAmps = fuseFor(amps),
+            cableRuns = cable.runs,
         )
     }
 
-    fun cableFor(amps: Double): Int = when {
-        amps <= 30 -> 10
-        amps <= 50 -> 16
-        amps <= 75 -> 25
-        amps <= 100 -> 35
-        amps <= 140 -> 50
-        else -> 70
+    data class Cable(val mm2: Int, val runs: Int)
+
+    /**
+     * Copper battery cable sized for short (under ~2 m) DC runs, conservative continuous ratings.
+     * Above the largest size the current is split over parallel runs instead of silently under-sizing.
+     */
+    private val CABLES = listOf(10 to 30.0, 16 to 50.0, 25 to 75.0, 35 to 100.0, 50 to 140.0, 70 to 180.0, 95 to 225.0, 120 to 265.0, 150 to 300.0, 185 to 345.0, 240 to 410.0)
+
+    fun cableFor(amps: Double): Int = cableRunsFor(amps).mm2
+
+    fun cableRunsFor(amps: Double): Cable {
+        var runs = 1
+        while (true) {
+            val perRun = amps / runs
+            CABLES.firstOrNull { perRun <= it.second }?.let { return Cable(it.first, runs) }
+            runs++
+        }
     }
 
-    fun fuseFor(amps: Double): Int =
-        listOf(32, 40, 50, 63, 80, 100, 125, 160, 200, 250).firstOrNull { it >= amps * 1.25 } ?: 250
+    private val FUSES = listOf(32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 300, 350, 400, 500, 630, 800)
+
+    /** Fuse at 125% of continuous current. Never smaller than that: beyond the table it rounds up to the next 100 A. */
+    fun fuseFor(amps: Double): Int {
+        val need = amps * 1.25
+        return FUSES.firstOrNull { it >= need } ?: (ceil(need / 100.0) * 100).toInt()
+    }
+
+    /** Usable energy left after running [elapsedHours] at [loadWatts], as a 0..1 fraction of a full charge. */
+    fun remainingFraction(s: AppSettings, loadWatts: Int, elapsedHours: Double): Double {
+        val full = realisticHours(s, loadWatts.coerceAtLeast(1))
+        if (full <= 0) return 0.0
+        return (1 - elapsedHours / full).coerceIn(0.0, 1.0)
+    }
+
+    /** Realistic runtime for [loadWatts] when the battery only has [fraction] of its usable charge left. */
+    fun hoursLeft(s: AppSettings, loadWatts: Int, fraction: Double): Double =
+        if (loadWatts <= 0) 0.0 else realisticHours(s, loadWatts) * fraction.coerceIn(0.0, 1.0)
 
     /** Smallest standard battery (Ah, at the user's bank voltage) that would have covered [hours] at [loadWatts]. */
     fun batteryToCover(s: AppSettings, loadWatts: Int, hours: Double): Int {

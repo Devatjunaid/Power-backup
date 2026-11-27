@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
@@ -35,9 +36,10 @@ fun BannerAd(modifier: Modifier = Modifier) {
     if (!AdManager.adsReady) return
     val widthDp = LocalConfiguration.current.screenWidthDp
     val context = LocalContext.current
+    val unitId = stringResource(R.string.ad_unit_banner)
     val adView = remember(widthDp) {
         AdView(context).apply {
-            adUnitId = context.getString(R.string.ad_unit_banner)
+            adUnitId = unitId
             setAdSize(AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp))
             loadAd(AdManager.request())
         }
@@ -55,9 +57,10 @@ fun NativeAdCard(modifier: Modifier = Modifier, large: Boolean = false) {
     if (!AdManager.adsReady) return
     val context = LocalContext.current
     var nativeAd by remember { mutableStateOf<NativeAd?>(null) }
+    val unitId = stringResource(R.string.ad_unit_native)
 
     LaunchedEffect(Unit) {
-        AdLoader.Builder(context, context.getString(R.string.ad_unit_native))
+        AdLoader.Builder(context, unitId)
             .forNativeAd { ad -> nativeAd?.destroy(); nativeAd = ad }
             .withAdListener(object : AdListener() {
                 override fun onAdFailedToLoad(error: LoadAdError) {}

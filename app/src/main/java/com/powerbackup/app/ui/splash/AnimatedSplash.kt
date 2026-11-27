@@ -47,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.powerbackup.app.ui.theme.PB
+import com.powerbackup.app.ui.theme.Brand
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -75,7 +75,7 @@ fun AnimatedSplash(onFinished: () -> Unit) {
     val ease = FastOutSlowInEasing
 
     Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E3A5F), PB.Navy, PB.NavyDark))),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E3A5F), Brand.Navy, Brand.NavyDark))),
         contentAlignment = Alignment.Center,
     ) {
         // Faint power-grid backdrop
@@ -103,7 +103,7 @@ fun AnimatedSplash(onFinished: () -> Unit) {
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = Color.White)) { append("Power") }
-                    withStyle(SpanStyle(color = PB.Amber)) { append("Backup") }
+                    withStyle(SpanStyle(color = Brand.Amber)) { append("Backup") }
                 },
                 fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp,
                 modifier = Modifier.graphicsLayer { alpha = t; translationY = (1 - t) * 40f },
@@ -111,7 +111,7 @@ fun AnimatedSplash(onFinished: () -> Unit) {
             val t2 = ease.transform(phase(0.68f, 0.9f))
             Text(
                 "Inverter  •  Solar  •  Outage log",
-                fontSize = 14.sp, color = PB.OnNavyMuted, letterSpacing = 1.sp,
+                fontSize = 14.sp, color = Brand.OnNavyMuted, letterSpacing = 1.sp,
                 modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = t2; translationY = (1 - t2) * 24f },
             )
         }
@@ -122,10 +122,10 @@ fun AnimatedSplash(onFinished: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.width(140.dp).height(3.dp).background(PB.NavyLine)) {
-                Box(Modifier.fillMaxWidth(p).height(3.dp).background(PB.Amber))
+            Box(Modifier.width(140.dp).height(3.dp).background(Brand.NavyLine)) {
+                Box(Modifier.fillMaxWidth(p).height(3.dp).background(Brand.Amber))
             }
-            Text("Know your backup. Beat the outage.", fontSize = 12.sp, color = PB.OnNavyMuted.copy(alpha = 0.8f))
+            Text("Know your backup. Beat the outage.", fontSize = 12.sp, color = Brand.OnNavyMuted.copy(alpha = 0.8f))
         }
     }
 }
@@ -135,7 +135,7 @@ private fun DrawScope.drawSun(u: Float, t: Float, spin: Float, glow: Float) {
     val center = Offset(130 * u, (78 + (1 - t) * 60) * u)
     val r = 26 * u * (0.6f + 0.4f * t)
     drawCircle(
-        Brush.radialGradient(listOf(PB.Amber.copy(alpha = 0.45f * glow * t), Color.Transparent), center, r * 3.2f),
+        Brush.radialGradient(listOf(Brand.Amber.copy(alpha = 0.45f * glow * t), Color.Transparent), center, r * 3.2f),
         radius = r * 3.2f, center = center,
     )
     rotate(spin, center) {
@@ -144,14 +144,14 @@ private fun DrawScope.drawSun(u: Float, t: Float, spin: Float, glow: Float) {
             val inner = r + 8 * u
             val outer = r + (if (i % 2 == 0) 22 else 15) * u
             drawLine(
-                PB.Amber.copy(alpha = t),
+                Brand.Amber.copy(alpha = t),
                 Offset(center.x + cos(ang).toFloat() * inner, center.y + sin(ang).toFloat() * inner),
                 Offset(center.x + cos(ang).toFloat() * outer, center.y + sin(ang).toFloat() * outer),
                 strokeWidth = 4 * u, cap = StrokeCap.Round,
             )
         }
     }
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD75E), PB.Amber), center, r), radius = r, center = center, alpha = t)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD75E), Brand.Amber), center, r), radius = r, center = center, alpha = t)
 }
 
 private fun DrawScope.drawPanel(u: Float, t: Float, shimmer: Float) {
@@ -168,7 +168,7 @@ private fun DrawScope.drawPanel(u: Float, t: Float, shimmer: Float) {
             moveTo(pt(0f, 0f).x, pt(0f, 0f).y); lineTo(pt(1f, 0f).x, pt(1f, 0f).y)
             lineTo(pt(1f, 1f).x, pt(1f, 1f).y); lineTo(pt(0f, 1f).x, pt(0f, 1f).y); close()
         }
-        drawPath(outline, Brush.linearGradient(listOf(Color(0xFF3B6FB8), PB.Panel, Color(0xFF1F3F72)), pt(0f, 0f), pt(1f, 1f)), alpha = t)
+        drawPath(outline, Brush.linearGradient(listOf(Color(0xFF3B6FB8), Brand.Panel, Color(0xFF1F3F72)), pt(0f, 0f), pt(1f, 1f)), alpha = t)
         // Moving reflection
         val sx = shimmer * 1.6f - 0.3f
         val shine = Path().apply {
@@ -206,7 +206,7 @@ private fun DrawScope.drawBattery(u: Float, appear: Float, charge: Float) {
         for (i in 0 until cells) {
             val level = (charge * cells - i).coerceIn(0f, 1f)
             if (level <= 0f) continue
-            val color = if (charge >= 1f) Color(0xFF34C26A) else PB.Amber
+            val color = if (charge >= 1f) Color(0xFF34C26A) else Brand.Amber
             drawRoundRect(
                 color.copy(alpha = level),
                 Offset(topLeft.x + inner + i * (cw + gap), topLeft.y + inner),
@@ -232,15 +232,15 @@ private fun DrawScope.drawBolt(u: Float, t: Float, glow: Float) {
     val measure = PathMeasure().apply { setPath(path, false) }
     val partial = Path()
     measure.getSegment(0f, measure.length * (t / 0.6f).coerceAtMost(1f), partial, true)
-    drawPath(partial, PB.Amber, style = Stroke(3.5f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(partial, Brand.Amber, style = Stroke(3.5f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
     val fill = ((t - 0.6f) / 0.4f).coerceIn(0f, 1f)
     if (fill > 0f) {
         drawCircle(
-            Brush.radialGradient(listOf(PB.Amber.copy(alpha = 0.35f * glow * fill), Color.Transparent), Offset(134 * u, 160 * u), 60 * u),
+            Brush.radialGradient(listOf(Brand.Amber.copy(alpha = 0.35f * glow * fill), Color.Transparent), Offset(134 * u, 160 * u), 60 * u),
             radius = 60 * u, center = Offset(134 * u, 160 * u),
         )
-        drawPath(path, Brush.verticalGradient(listOf(Color(0xFFFFE07A), PB.Amber), 118 * u, 202 * u), alpha = fill)
-        drawPath(path, PB.NavyDark.copy(alpha = fill), style = Stroke(2f * u, join = StrokeJoin.Round))
+        drawPath(path, Brush.verticalGradient(listOf(Color(0xFFFFE07A), Brand.Amber), 118 * u, 202 * u), alpha = fill)
+        drawPath(path, Brand.NavyDark.copy(alpha = fill), style = Stroke(2f * u, join = StrokeJoin.Round))
     }
 }
 
@@ -257,7 +257,7 @@ private fun DrawScope.drawEnergyFlow(u: Float, t: Float, flow: Float, running: B
     for (i in 0 until 4) {
         val d = ((flow + i / 4f) % 1f) * m.length
         val pos = m.getPosition(d)
-        drawCircle(PB.Amber.copy(alpha = 0.35f), radius = 6 * u, center = pos)
+        drawCircle(Brand.Amber.copy(alpha = 0.35f), radius = 6 * u, center = pos)
         drawCircle(Color(0xFFFFE07A), radius = 2.6f * u, center = pos)
     }
 }
@@ -268,6 +268,6 @@ private fun DrawScope.drawPulses(u: Float, t: Float) {
     for (i in 0 until 2) {
         val k = ((t * 1.4f) - i * 0.35f).coerceIn(0f, 1f)
         if (k <= 0f || k >= 1f) continue
-        drawCircle(PB.Amber.copy(alpha = (1 - k) * 0.5f), radius = (30 + k * 100) * u, center = c, style = Stroke(2f * u))
+        drawCircle(Brand.Amber.copy(alpha = (1 - k) * 0.5f), radius = (30 + k * 100) * u, center = c, style = Stroke(2f * u))
     }
 }

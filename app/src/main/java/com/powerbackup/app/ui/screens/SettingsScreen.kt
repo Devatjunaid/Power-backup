@@ -1,16 +1,30 @@
 package com.powerbackup.app.ui.screens
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.StarRate
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,16 +45,18 @@ import com.powerbackup.app.export.ReportExporter
 import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.Routes
+import com.powerbackup.app.ui.components.AppScreen
 import com.powerbackup.app.ui.components.ListCard
 import com.powerbackup.app.ui.components.NumberField
+import com.powerbackup.app.ui.components.Pills
 import com.powerbackup.app.ui.components.RewardGateDialog
-import com.powerbackup.app.ui.components.ScreenColumn
-import com.powerbackup.app.ui.components.ScreenHeader
+import com.powerbackup.app.ui.components.Segmented
 import com.powerbackup.app.ui.components.ToggleRow
 import com.powerbackup.app.ui.components.ValueRow
 import com.powerbackup.app.ui.openStore
+import com.powerbackup.app.widget.OutageWidgetProvider
 
-/** Replace with your hosted privacy policy before publishing (required by Play for apps with ads). */
+/** Hosted privacy policy (required by Play for apps with ads). */
 private const val PRIVACY_POLICY_URL = "https://superdevlabs.blogspot.com/p/privacy-policy-powerbackup.html"
 
 private data class NumberEdit(
@@ -60,24 +76,62 @@ fun SettingsScreen(vm: MainViewModel, nav: Navigator) {
     var edit by remember { mutableStateOf<NumberEdit?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var exportGate by remember { mutableStateOf(false) }
-    val askForNotifications = rememberNotificationPermission { granted -> vm.setNotifications(granted) }
+    val askForReminders = rememberNotificationPermission { granted -> vm.setNotifications(granted) }
+    val askForOutageAlerts = rememberNotificationPermission { granted -> vm.setOutageAlerts(granted) }
+    val widgetManager = remember { AppWidgetManager.getInstance(context) }
+    val canPinWidget = remember { widgetManager.isRequestPinAppWidgetSupported }
 
-    ScreenColumn {
-        ScreenHeader("More")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    AppScreen(title = "More") {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ToolTile(Icons.Outlined.Tune, "My system", "${s.inverterVa} VA · ${s.batteryAh} Ah", Modifier.weight(1f)) { nav.open(Routes.SETUP) }
             ToolTile(Icons.Outlined.BatteryChargingFull, "Battery health", "Care & tests", Modifier.weight(1f)) { nav.open(Routes.BATTERY) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ToolTile(Icons.Outlined.CalendarMonth, "Schedule", "Cuts & reminders", Modifier.weight(1f)) { nav.open(Routes.SCHEDULE) }
             ToolTile(Icons.AutoMirrored.Outlined.MenuBook, "Buying guide", "Batteries, inverters", Modifier.weight(1f)) { nav.open(Routes.GUIDE) }
         }
 
         ListCard(
-            title = "Notifications",
-            rows = listOf<@Composable () -> Unit>(
-                { ToggleRow("Schedule reminders", "Notify before each load-shedding cut", s.notifications) { on -> if (on) askForNotifications() else vm.setNotifications(false) } },
-            ),
+            title = "Appearance",
+            rows = buildList<@Composable () -> Unit> {
+                add {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Theme", style = MaterialTheme.typography.bodyLarge)
+                        Segmented(listOf("System", "Light", "Dark"), s.themeMode, { m -> vm.updateSettings { it.copy(themeMode = m) } })
+                    }
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    add { ToggleRow("Wallpaper colours", "Material You colours from your wallpaper", s.dynamicColor) { on -> vm.updateSettings { it.copy(dynamicColor = on) } } }
+                }
+            },
+        )
+
+        ListCard(
+            title = "Outage alerts",
+            rows = buildList<@Composable () -> Unit> {
+                add {
+                    ToggleRow("Live outage notification", "Timer and backup estimate while the power is out, with a “Power is back” button", s.outageAlerts) { on ->
+                        if (on) askForOutageAlerts() else vm.setOutageAlerts(false)
+                    }
+                }
+                add {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Warn before backup runs out", style = MaterialTheme.typography.bodyLarge)
+                        val opts = listOf(0, 10, 15, 30)
+                        Pills(opts.map { if (it == 0) "Off" else "$it min" }, opts.indexOf(s.runOutWarnMinutes)) { i ->
+                            vm.updateSettings { it.copy(runOutWarnMinutes = opts[i]) }
+                        }
+                    }
+                }
+                add { ToggleRow("Schedule reminders", "Notify before each load-shedding cut", s.notifications) { on -> if (on) askForReminders() else vm.setNotifications(false) } }
+                if (canPinWidget) {
+                    add {
+                        ValueRow("Add home-screen widget", "Log outages in one tap", "", Icons.Outlined.Widgets) {
+                            widgetManager.requestPinAppWidget(ComponentName(context, OutageWidgetProvider::class.java), null, null)
+                        }
+                    }
+                }
+            },
         )
 
         ListCard(
@@ -96,19 +150,19 @@ fun SettingsScreen(vm: MainViewModel, nav: Navigator) {
         ListCard(
             title = "Data",
             rows = listOf<@Composable () -> Unit>(
-                { ValueRow("Export outage log", "CSV for Excel / Sheets", "${outages.size}") { exportGate = true } },
-                { ValueRow("Clear outage log", "Deletes every logged outage", "") { confirmClear = true } },
+                { ValueRow("Export outage log", "CSV for Excel / Sheets", "${outages.size}", Icons.Outlined.FileDownload) { exportGate = true } },
+                { ValueRow("Clear outage log", "Deletes every logged outage", "", Icons.Outlined.DeleteSweep) { confirmClear = true } },
             ),
         )
 
         val aboutRows = mutableListOf<@Composable () -> Unit>(
-            { ValueRow("Rate PowerBackup", null, "") { openStore(context) } },
-            { ValueRow("Privacy policy", null, "") { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))) } },
+            { ValueRow("Rate PowerBackup", null, "", Icons.Outlined.StarRate) { openStore(context) } },
+            { ValueRow("Privacy policy", null, "", Icons.Outlined.PrivacyTip) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))) } },
         )
         if (AdManager.privacyOptionsRequired && activity != null) {
-            aboutRows += { ValueRow("Ad privacy choices", "Change your consent", "") { AdManager.showPrivacyOptions(activity) } }
+            aboutRows += { ValueRow("Ad privacy choices", "Change your consent", "", Icons.Outlined.Shield) { AdManager.showPrivacyOptions(activity) } }
         }
-        aboutRows += { ValueRow("Version", null, BuildConfig.VERSION_NAME) { } }
+        aboutRows += { ValueRow("Version", null, BuildConfig.VERSION_NAME, Icons.Outlined.Info) { } }
         ListCard(title = "About", rows = aboutRows)
     }
 
@@ -126,9 +180,15 @@ fun SettingsScreen(vm: MainViewModel, nav: Navigator) {
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
+            icon = { androidx.compose.material3.Icon(Icons.Outlined.DeleteSweep, contentDescription = null) },
             title = { Text("Clear outage log?") },
             text = { Text("All ${outages.size} logged outages will be deleted. Export them first if you need a record.") },
-            confirmButton = { TextButton(onClick = { vm.clearOutages(); confirmClear = false }) { Text("Delete all") } },
+            confirmButton = {
+                TextButton(
+                    onClick = { vm.clearOutages(); confirmClear = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text("Delete all") }
+            },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
         )
     }

@@ -1,15 +1,15 @@
 package com.powerbackup.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,21 +19,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.powerbackup.app.ads.NativeAdCard
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.components.AppCard
-import com.powerbackup.app.ui.components.CardShape
+import com.powerbackup.app.ui.components.AppScreen
 import com.powerbackup.app.ui.components.Hairline
-import com.powerbackup.app.ui.components.ScreenColumn
-import com.powerbackup.app.ui.components.ScreenHeader
+import com.powerbackup.app.ui.components.SectionTitle
 import com.powerbackup.app.ui.components.Segmented
 import com.powerbackup.app.ui.components.TipBanner
-import com.powerbackup.app.ui.theme.PB
+import com.powerbackup.app.ui.theme.AppTheme
 
 private val COMPARISON = listOf(
     Triple("Usable depth", "~50–80%", "~90%+"),
@@ -67,41 +62,46 @@ private val CHECKLIST = listOf(
 @Composable
 fun GuideScreen(nav: Navigator) {
     var tab by rememberSaveable { mutableStateOf(0) }
-    ScreenColumn {
-        ScreenHeader("Buying guide", onBack = { nav.back() })
+    AppScreen(title = "Buying guide", onBack = { nav.back() }) {
         Segmented(listOf("Batteries", "Inverters", "Checklist"), tab, { tab = it })
 
         when (tab) {
             0 -> {
-                Text("Tubular lead-acid vs lithium (LiFePO4)", style = MaterialTheme.typography.titleSmall)
-                Column(Modifier.fillMaxWidth().clip(CardShape).background(PB.Card).border(1.dp, PB.Line, CardShape)) {
-                    Row(Modifier.fillMaxWidth().background(PB.Navy).padding(12.dp)) {
+                SectionTitle("Tubular lead-acid vs lithium (LiFePO4)")
+                Card(
+                    modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    Row(Modifier.fillMaxWidth().background(AppTheme.colors.hero).padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text("", Modifier.weight(1.1f))
-                        Text("Tubular", Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("LiFePO4", Modifier.weight(1f), color = PB.Amber, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Tubular", Modifier.weight(1f), color = AppTheme.colors.onHero, style = MaterialTheme.typography.titleSmall)
+                        Text("LiFePO4", Modifier.weight(1f), color = AppTheme.colors.heroAccent, style = MaterialTheme.typography.titleSmall)
                     }
                     COMPARISON.forEachIndexed { i, (k, a, b) ->
-                        if (i > 0) Hairline()
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            Text(k, Modifier.weight(1.1f), color = Color(0xFF4A515B), fontSize = 13.sp)
-                            Text(a, Modifier.weight(1f), fontSize = 13.sp)
-                            Text(b, Modifier.weight(1f), fontSize = 13.sp)
+                        if (i > 0) Hairline(Modifier.padding(horizontal = 16.dp))
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Text(k, Modifier.weight(1.1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(a, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(b, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
-                TipBanner("Lithium costs more up front but often less per year when outages are daily, because it lasts several times as many cycles. Use the Inverter size tab to compare the sizes you need.")
+                TipBanner("Lithium costs more up front but often less per year when outages are daily, because it lasts several times as many cycles. Use the Inverter tab under Calculate to compare the sizes you need.")
             }
             1 -> INVERTER_TOPICS.forEach { (title, body) ->
                 AppCard {
                     Text(title, style = MaterialTheme.typography.titleSmall)
-                    Text(body, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF2E343C))
+                    Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            else -> Column(Modifier.fillMaxWidth().clip(CardShape).background(PB.Card).border(1.dp, PB.Line, CardShape)) {
+            else -> Card(
+                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
                 CHECKLIST.forEachIndexed { i, item ->
-                    if (i > 0) Hairline()
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = PB.Good, modifier = Modifier.size(20.dp))
+                    if (i > 0) Hairline(Modifier.padding(horizontal = 16.dp))
+                    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = AppTheme.colors.good, modifier = Modifier.size(20.dp))
                         Text(item, style = MaterialTheme.typography.bodyMedium)
                     }
                 }

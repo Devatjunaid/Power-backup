@@ -2,8 +2,8 @@
 
 package com.powerbackup.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,20 +14,27 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Power
+import androidx.compose.material.icons.outlined.PowerOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,16 +52,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.powerbackup.app.ads.AdManager
-import com.powerbackup.app.ads.NativeAdCard
-import com.powerbackup.app.ads.findActivity
 import com.powerbackup.app.data.Outage
 import com.powerbackup.app.data.OutageType
 import com.powerbackup.app.domain.Fmt
@@ -63,19 +65,18 @@ import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.Routes
 import com.powerbackup.app.ui.components.AppCard
-import com.powerbackup.app.ui.components.CardShape
+import com.powerbackup.app.ui.components.AppScreen
+import com.powerbackup.app.ui.components.BodyMuted
 import com.powerbackup.app.ui.components.Hairline
 import com.powerbackup.app.ui.components.Meter
 import com.powerbackup.app.ui.components.NumberField
 import com.powerbackup.app.ui.components.Pills
-import com.powerbackup.app.ui.components.ScreenColumn
-import com.powerbackup.app.ui.components.ScreenHeader
 import com.powerbackup.app.ui.components.SecondaryButton
 import com.powerbackup.app.ui.components.Segmented
 import com.powerbackup.app.ui.components.StatusBadge
 import com.powerbackup.app.ui.components.Tone
+import com.powerbackup.app.ui.theme.AppTheme
 import com.powerbackup.app.ui.theme.NumberStyle
-import com.powerbackup.app.ui.theme.PB
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -89,65 +90,76 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
     val outages by vm.outages.collectAsState()
     val load by vm.loadSummary.collectAsState()
     val now by rememberNow()
-    val activity = LocalContext.current.findActivity()
     var filter by rememberSaveable { mutableStateOf(0) }
     var newType by rememberSaveable { mutableStateOf(OutageType.UNSCHEDULED) }
     var editing by remember { mutableStateOf<Outage?>(null) }
     var adding by remember { mutableStateOf(false) }
+    val startOutage = rememberNotificationPermission { vm.startOutage(newType) }
 
     val backupH = PowerCalc.backupHours(s, load.backupWatts)
     val backupMs = (backupH * 3_600_000).toLong()
+    val realMs = (PowerCalc.realisticHours(s, load.backupWatts) * 3_600_000).toLong()
     val open = outages.firstOrNull { it.endMillis == null }
 
-    ScreenColumn {
-        ScreenHeader("Outage log") {
-            OutlinedButton(onClick = { nav.open(Routes.INSIGHTS) }, shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Outlined.Insights, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("  Insights", color = PB.Ink)
-            }
-        }
-
-        if (open != null) {
-            val elapsed = now - open.startMillis
-            val leftMs = (backupMs - elapsed).coerceAtLeast(0)
-            Column(
-                Modifier.fillMaxWidth().clip(CardShape).background(PB.Outage).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text("● Outage in progress · since ${Fmt.time(open.startMillis)}", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Text(Fmt.clock(elapsed / 1000), style = NumberStyle.copy(fontSize = 44.sp), color = Color.White)
-                Row {
-                    Text("Backup left (est. at ${load.backupWatts} W)", fontSize = 12.sp, color = Color(0xFFFFE4D6), modifier = Modifier.weight(1f))
-                    Text(if (leftMs > 0) Fmt.millis(leftMs) else "Ran out", style = NumberStyle.copy(fontSize = 12.sp), color = Color.White)
-                }
-                Meter(if (backupMs > 0) leftMs / backupMs.toFloat() else 0f, track = Color(0xFF8E2C08), fill = Color.White)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { vm.stopOutage(); AdManager.showInterstitial(activity) {} },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = PB.OutageInk),
-                    ) { Text("Power is back", fontWeight = FontWeight.Bold) }
-                    OutlinedButton(onClick = { editing = open }, modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) {
-                        Text("Add note", color = Color.White)
+    AppScreen(
+        title = "Outage log",
+        actions = {
+            IconButton(onClick = { nav.open(Routes.SCHEDULE) }) { Icon(Icons.Outlined.CalendarMonth, contentDescription = "Schedule") }
+            IconButton(onClick = { nav.open(Routes.INSIGHTS) }) { Icon(Icons.Outlined.Insights, contentDescription = "Insights") }
+        },
+    ) {
+        AnimatedContent(open, contentKey = { it?.id }, label = "outageCard") { current ->
+            if (current != null) {
+                val elapsed = now - current.startMillis
+                val leftMs = (realMs - elapsed).coerceAtLeast(0)
+                AppCard(color = AppTheme.colors.outage, contentColor = AppTheme.colors.onOutage, padding = 18.dp) {
+                    Text("● Outage in progress · since ${Fmt.time(current.startMillis)}", style = MaterialTheme.typography.labelLarge)
+                    Text(Fmt.clock(elapsed / 1000), style = NumberStyle.copy(fontSize = 46.sp))
+                    Row {
+                        Text("Backup left (realistic, ${load.backupWatts} W)", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onOutageMuted, modifier = Modifier.weight(1f))
+                        Text(
+                            when {
+                                load.backupWatts <= 0 -> "no loads on backup"
+                                leftMs > 0 -> Fmt.millis(leftMs)
+                                else -> "Ran out"
+                            },
+                            style = NumberStyle.copy(fontSize = 13.sp),
+                        )
+                    }
+                    Meter(if (realMs > 0) leftMs / realMs.toFloat() else 0f, track = Color.White.copy(alpha = 0.25f), fill = Color.White)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { vm.stopOutage() },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = AppTheme.colors.outage),
+                        ) { Text("Power is back") }
+                        OutlinedButton(
+                            onClick = { editing = current }, modifier = Modifier.heightIn(min = 48.dp),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        ) { Text("Add note") }
+                    }
+                    TextButton(onClick = { nav.open(Routes.PLANNER) }, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                        Icon(Icons.Outlined.PowerOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text("  Stretch my backup")
                     }
                 }
-            }
-        } else {
-            AppCard {
-                Text("● Grid ON", color = PB.Good, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Segmented(listOf("Unscheduled", "Scheduled"), newType, { newType = it })
-                Button(
-                    onClick = { vm.startOutage(newType) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PB.Outage),
-                ) {
-                    Icon(Icons.Outlined.Power, contentDescription = null)
-                    Text("  Power went out — start timer", fontWeight = FontWeight.Bold)
+            } else {
+                AppCard {
+                    Text("● Grid ON", style = MaterialTheme.typography.labelLarge, color = AppTheme.colors.good)
+                    Segmented(listOf("Unscheduled", "Scheduled"), newType, { newType = it })
+                    Button(
+                        onClick = { startOutage() },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppTheme.colors.outage, contentColor = AppTheme.colors.onOutage),
+                    ) {
+                        Icon(Icons.Outlined.Power, contentDescription = null)
+                        Text("  Power went out — start timer")
+                    }
+                    BodyMuted("Tip: add the PowerBackup widget to your home screen to log outages in one tap.")
                 }
             }
         }
-
-        NativeAdCard()
 
         Pills(listOf("All", "Scheduled", "Unscheduled", "Not covered"), filter) { filter = it }
 
@@ -160,42 +172,44 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
             }
         }
         if (shown.isEmpty()) {
-            AppCard { Text("No outages logged yet. Tap the red button when the power goes out.", color = PB.Muted) }
+            AppCard {
+                Icon(Icons.Outlined.EventAvailable, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (outages.isEmpty()) "No outages logged yet" else "Nothing matches this filter", style = MaterialTheme.typography.titleSmall)
+                BodyMuted("Tap the red button when the power goes out, or add a past outage below.")
+            }
         }
         val zone = ZoneId.systemDefault()
         shown.groupBy { Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() }.forEach { (day, list) ->
-            Row {
+            Row(Modifier.padding(top = 4.dp)) {
                 val label = if (day == LocalDate.now()) "Today · ${Fmt.day(day)}" else Fmt.day(day)
-                Text(label.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF4A515B), modifier = Modifier.weight(1f))
-                Text(Fmt.millis(list.sumOf { it.durationMillis(now) }), style = NumberStyle.copy(fontSize = 12.sp), color = Color(0xFF4A515B))
+                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                Text(Fmt.millis(list.sumOf { it.durationMillis(now) }), style = NumberStyle.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Column(Modifier.fillMaxWidth().clip(CardShape).background(PB.Card).border(1.dp, PB.Line, CardShape)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
                 list.forEachIndexed { i, o ->
-                    if (i > 0) Hairline()
+                    if (i > 0) Hairline(Modifier.padding(horizontal = 16.dp))
                     val dur = o.durationMillis(now)
-                    Row(
-                        Modifier.fillMaxWidth().clickable(role = Role.Button) { editing = o }.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                Fmt.time(o.startMillis) + " – " + (o.endMillis?.let { Fmt.time(it) } ?: "ongoing"),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                OutageType.label(o.type) + (if (o.note.isNotBlank()) " · “${o.note}”" else ""),
-                                fontSize = 12.sp, color = PB.Muted, maxLines = 1,
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(Fmt.millis(dur), style = NumberStyle.copy(fontSize = 14.sp))
-                            when {
-                                o.endMillis == null -> StatusBadge("Running", Tone.Warn)
-                                dur <= backupMs -> StatusBadge("Covered", Tone.Good)
-                                else -> StatusBadge("${Fmt.millis(dur - backupMs)} unprotected", Tone.Bad)
+                    ListItem(
+                        headlineContent = { Text(Fmt.time(o.startMillis) + " – " + (o.endMillis?.let { Fmt.time(it) } ?: "ongoing")) },
+                        supportingContent = {
+                            Text(OutageType.label(o.type) + (if (o.note.isNotBlank()) " · “${o.note}”" else ""), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                        trailingContent = {
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(Fmt.millis(dur), style = NumberStyle.copy(fontSize = 14.sp))
+                                when {
+                                    o.endMillis == null -> StatusBadge("Running", Tone.Warn)
+                                    dur <= backupMs -> StatusBadge("Covered", Tone.Good)
+                                    else -> StatusBadge("${Fmt.millis(dur - backupMs)} short", Tone.Bad)
+                                }
                             }
-                        }
-                    }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.clickable(role = Role.Button) { editing = o },
+                    )
                 }
             }
         }
@@ -226,10 +240,10 @@ private fun EditOutageDialog(outage: Outage, onDismiss: () -> Unit, onSave: (Out
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Segmented(listOf("Unscheduled", "Scheduled"), type, { type = it })
-                OutlinedTextField(note, { note = it.take(80) }, label = { Text("Note (e.g. low voltage, fridge off)") }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = onDelete) {
-                    Icon(Icons.Outlined.Delete, contentDescription = null, tint = PB.Outage)
-                    Text("  Delete this outage", color = PB.Outage)
+                OutlinedTextField(note, { note = it.take(80) }, label = { Text("Note (e.g. low voltage, fridge off)") }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium)
+                TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Icon(Icons.Outlined.Delete, contentDescription = null)
+                    Text("  Delete this outage")
                 }
             }
         },
@@ -251,7 +265,10 @@ private fun AddOutageDialog(onDismiss: () -> Unit, onAdd: (Outage) -> Unit) {
         title = { Text("Add a past outage") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) { Text("Date: ${Fmt.day(date)}", color = PB.Ink) }
+                OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("  ${Fmt.day(date)}")
+                }
                 Text("Started at", style = MaterialTheme.typography.titleSmall)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimeInput(state = time) }
                 NumberField("Lasted", minutes, { minutes = it }, Modifier.fillMaxWidth(), suffix = "minutes")

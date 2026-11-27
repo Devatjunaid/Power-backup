@@ -53,6 +53,14 @@ data class AppSettings(
     val testMinutes: Int = 0,
     val testLoadWatts: Int = 0,
     val maintenanceDone: Map<String, Long> = emptyMap(),
+    /** 0 = follow system, 1 = light, 2 = dark (see ThemeMode). */
+    val themeMode: Int = 0,
+    /** Material You wallpaper colours on Android 12+. */
+    val dynamicColor: Boolean = false,
+    /** Ongoing notification with a live timer while an outage is running. */
+    val outageAlerts: Boolean = true,
+    /** Warn this many minutes before the backup is estimated to run out (0 = off). */
+    val runOutWarnMinutes: Int = 15,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -84,6 +92,10 @@ class SettingsRepository(private val context: Context) {
         val testMinutes = intPreferencesKey("test_minutes")
         val testLoad = intPreferencesKey("test_load")
         val maintenance = stringPreferencesKey("maintenance")
+        val themeMode = intPreferencesKey("theme_mode")
+        val dynamicColor = booleanPreferencesKey("dynamic_color")
+        val outageAlerts = booleanPreferencesKey("outage_alerts")
+        val runOutWarn = intPreferencesKey("run_out_warn")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { read(it) }
@@ -117,6 +129,10 @@ class SettingsRepository(private val context: Context) {
             testMinutes = p[K.testMinutes] ?: d.testMinutes,
             testLoadWatts = p[K.testLoad] ?: d.testLoadWatts,
             maintenanceDone = decodeMap(p[K.maintenance]),
+            themeMode = p[K.themeMode] ?: d.themeMode,
+            dynamicColor = p[K.dynamicColor] ?: d.dynamicColor,
+            outageAlerts = p[K.outageAlerts] ?: d.outageAlerts,
+            runOutWarnMinutes = p[K.runOutWarn] ?: d.runOutWarnMinutes,
         )
     }
 
@@ -152,6 +168,10 @@ class SettingsRepository(private val context: Context) {
             p[K.testMinutes] = n.testMinutes
             p[K.testLoad] = n.testLoadWatts
             p[K.maintenance] = encodeMap(n.maintenanceDone)
+            p[K.themeMode] = n.themeMode
+            p[K.dynamicColor] = n.dynamicColor
+            p[K.outageAlerts] = n.outageAlerts
+            p[K.runOutWarn] = n.runOutWarnMinutes
         }
     }
 

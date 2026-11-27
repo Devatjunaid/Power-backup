@@ -12,6 +12,9 @@ interface ApplianceDao {
     @Query("SELECT * FROM appliances ORDER BY id")
     fun observeAll(): Flow<List<Appliance>>
 
+    @Query("SELECT * FROM appliances ORDER BY id")
+    suspend fun getAll(): List<Appliance>
+
     @Query("SELECT COUNT(*) FROM appliances")
     suspend fun count(): Int
 
@@ -23,6 +26,9 @@ interface ApplianceDao {
 
     @Update
     suspend fun update(appliance: Appliance)
+
+    @Update
+    suspend fun updateAll(appliances: List<Appliance>)
 
     @Delete
     suspend fun delete(appliance: Appliance)

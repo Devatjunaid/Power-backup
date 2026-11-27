@@ -1,23 +1,17 @@
 package com.powerbackup.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.ElectricBolt
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,15 +21,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powerbackup.app.ads.AdManager
-import com.powerbackup.app.ads.NativeAdCard
 import com.powerbackup.app.ads.findActivity
 import com.powerbackup.app.data.BatteryType
 import com.powerbackup.app.domain.Fmt
@@ -45,19 +35,20 @@ import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.Routes
 import com.powerbackup.app.ui.components.AppCard
+import com.powerbackup.app.ui.components.AppScreen
 import com.powerbackup.app.ui.components.Banner
+import com.powerbackup.app.ui.components.BodyMuted
+import com.powerbackup.app.ui.components.HeroCard
 import com.powerbackup.app.ui.components.HeroStat
-import com.powerbackup.app.ui.components.NavyCard
+import com.powerbackup.app.ui.components.IconBadge
 import com.powerbackup.app.ui.components.Pills
 import com.powerbackup.app.ui.components.PrimaryButton
 import com.powerbackup.app.ui.components.RewardGateDialog
-import com.powerbackup.app.ui.components.ScreenColumn
-import com.powerbackup.app.ui.components.ScreenHeader
 import com.powerbackup.app.ui.components.SecondaryButton
 import com.powerbackup.app.ui.components.Segmented
 import com.powerbackup.app.ui.components.Tone
+import com.powerbackup.app.ui.theme.AppTheme
 import com.powerbackup.app.ui.theme.NumberStyle
-import com.powerbackup.app.ui.theme.PB
 
 @Composable
 fun SizingScreen(vm: MainViewModel, nav: Navigator) {
@@ -77,37 +68,42 @@ fun SizingScreen(vm: MainViewModel, nav: Navigator) {
     val currentH = PowerCalc.backupHours(s, loadW)
     val gapWh = (r.battery.requiredWh - PowerCalc.storedWh(s)).toInt()
 
-    ScreenColumn {
-        ScreenHeader("Calculate")
+    AppScreen(title = "Calculate") {
         CalcTabs(1, nav)
 
         AppCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Backup load (from Loads)", style = MaterialTheme.typography.bodySmall, color = PB.Muted)
-                    Text("${load.backupWatts} W", style = NumberStyle.copy(fontSize = 20.sp))
+                    BodyMuted("Backup load (from Loads)")
+                    Text("${load.backupWatts} W", style = NumberStyle.copy(fontSize = 22.sp))
                 }
-                Text("Edit loads", color = PB.Navy, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { nav.switchTo(Routes.LOADS) }.padding(8.dp))
+                TextButton(onClick = { nav.switchTo(Routes.LOADS) }) { Text("Edit loads") }
             }
-            Text("Backup I want", style = MaterialTheme.typography.bodySmall, color = PB.Muted)
+            Text("Backup I want", style = MaterialTheme.typography.titleSmall)
             Pills(hourOptions.map { "${it.toInt()} h" }, hoursIdx) { hoursIdx = it }
-            Text("Battery chemistry", style = MaterialTheme.typography.bodySmall, color = PB.Muted)
+            Text("Battery chemistry", style = MaterialTheme.typography.titleSmall)
             Segmented(listOf("Tubular lead-acid", "Lithium LiFePO4"), if (lithium) 1 else 0, { lithium = it == 1 })
         }
 
-        NavyCard {
-            Text("RECOMMENDED SYSTEM", color = PB.Amber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+        HeroCard {
+            Text("RECOMMENDED SYSTEM", style = MaterialTheme.typography.labelMedium, color = AppTheme.colors.heroAccent, letterSpacing = 1.sp)
             ResultLine(Icons.Outlined.ElectricBolt, "${r.inverterVa} VA pure sine inverter",
                 "Needs ≥ ${r.minVa} VA · your ${s.inverterVa} VA is " + if (s.inverterVa >= r.minVa) "enough ✓" else "too small")
             ResultLine(Icons.Outlined.BatteryChargingFull, "${r.battery.count} × ${r.battery.ah} Ah ${if (lithium) "LiFePO4" else "tubular"}",
-                "${r.battery.systemVoltage} V system · stores ${Fmt.int(r.battery.storedWh)} Wh" + if (r.battery.count > 1) " · wire in series" else "")
-            Box(Modifier.fillMaxWidth().size(1.dp).background(PB.NavyLine))
+                "${r.battery.systemVoltage} V system · ${Fmt.int(r.battery.storedWh)} Wh · ${r.battery.wiring}")
+            HorizontalDivider(color = AppTheme.colors.heroTrack)
             Row {
                 HeroStat("DC current", "${Fmt.num(r.dcAmps)} A", Modifier.weight(1f))
-                HeroStat("Battery cable", "${r.cableMm2} mm²", Modifier.weight(1f))
+                HeroStat("Battery cable", (if (r.cableRuns > 1) "${r.cableRuns}× " else "") + "${r.cableMm2} mm²", Modifier.weight(1f))
                 HeroStat("DC fuse", "${r.fuseAmps} A", Modifier.weight(1f))
             }
+        }
+
+        if (r.highCurrent) {
+            Banner(
+                "${Fmt.num(r.dcAmps, 0)} A is more than one battery cable should carry. Use ${r.cableRuns} parallel runs, or better, a higher-voltage system or several smaller inverters. Have an electrician design this one.",
+                Tone.Bad,
+            )
         }
 
         Banner(
@@ -121,11 +117,9 @@ fun SizingScreen(vm: MainViewModel, nav: Navigator) {
             Step(1, "Inverter VA = $loadW W ÷ power factor ${s.powerFactor} × ${s.headroomPercent}% headroom = ${r.minVa} VA")
             Step(2, "Energy needed = $loadW W × ${hours.toInt()} h = ${Fmt.int(r.energyWh)} Wh")
             Step(3, "Battery = energy ÷ (usable depth ${type.defaultDod}% × efficiency ${s.inverterEfficiency}%) = ${Fmt.int(r.battery.requiredWh)} Wh")
-            Step(4, "Rounded up to the nearest standard battery size.")
-            Text("Change the assumptions in More → Calculation defaults.", fontSize = 12.sp, color = PB.Muted)
+            Step(4, "Rounded up to the nearest standard battery size. Cable and fuse are for short copper runs at 125% of the DC current.")
+            BodyMuted("Change the assumptions in More → Calculation defaults.")
         }
-
-        NativeAdCard()
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SecondaryButton(if (saved) "Applied ✓" else "Use as my system", {
@@ -160,12 +154,10 @@ fun SizingScreen(vm: MainViewModel, nav: Navigator) {
 @Composable
 private fun ResultLine(icon: ImageVector, title: String, sub: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(PB.NavySoft), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = PB.Amber)
-        }
+        IconBadge(icon, container = AppTheme.colors.heroSoft, tint = AppTheme.colors.heroAccent)
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text(sub, color = PB.OnNavyMuted, fontSize = 13.sp)
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted)
         }
     }
 }
@@ -173,7 +165,7 @@ private fun ResultLine(icon: ImageVector, title: String, sub: String) {
 @Composable
 private fun Step(n: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("$n.", style = NumberStyle.copy(fontSize = 13.sp), color = PB.Muted)
-        Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp))
+        Text("$n.", style = NumberStyle.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.primary)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }

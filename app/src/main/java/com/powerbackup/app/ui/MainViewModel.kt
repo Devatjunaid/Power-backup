@@ -11,6 +11,7 @@ import com.powerbackup.app.data.ScheduledCut
 import com.powerbackup.app.domain.LoadSummary
 import com.powerbackup.app.domain.PowerCalc
 import com.powerbackup.app.domain.Presets
+import com.powerbackup.app.service.OutageController
 import com.powerbackup.app.service.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,31 +52,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        viewModelScope.launch { repo.update(transform) }
+        viewModelScope.launch {
+            repo.update(transform)
+            OutageController.refresh(app)
+        }
     }
 
     fun completeOnboarding() = updateSettings { it.copy(onboardingDone = true) }
 
     // ----- appliances -----
-    fun addAppliance(a: Appliance) = viewModelScope.launch { db.applianceDao().insert(a) }
-    fun updateAppliance(a: Appliance) = viewModelScope.launch { db.applianceDao().update(a) }
-    fun deleteAppliance(a: Appliance) = viewModelScope.launch { db.applianceDao().delete(a) }
+    /** Runs a database change, then re-draws the widget, live notification and run-out alarm. */
+    private fun changeAndRefresh(block: suspend () -> Unit) = viewModelScope.launch {
+        block()
+        OutageController.refresh(app)
+    }
+
+    fun addAppliance(a: Appliance) = changeAndRefresh { db.applianceDao().insert(a) }
+    fun updateAppliance(a: Appliance) = changeAndRefresh { db.applianceDao().update(a) }
+    fun deleteAppliance(a: Appliance) = changeAndRefresh { db.applianceDao().delete(a) }
+
+    /** Saves the planner's on/off choices as the appliances' "runs on backup" switches. */
+    fun applyBackupPlan(onBackupIds: Set<Long>) = changeAndRefresh {
+        val changed = db.applianceDao().getAll()
+            .filter { (it.id in onBackupIds) != it.onBackup }
+            .map { it.copy(onBackup = it.id in onBackupIds) }
+        if (changed.isNotEmpty()) db.applianceDao().updateAll(changed)
+    }
 
     // ----- outages -----
-    fun startOutage(type: Int) = viewModelScope.launch {
-        if (db.outageDao().findOpen() == null) {
-            db.outageDao().insert(Outage(startMillis = System.currentTimeMillis(), type = type))
-        }
-    }
+    fun startOutage(type: Int) = viewModelScope.launch { OutageController.start(app, type) }
+    fun stopOutage() = viewModelScope.launch { OutageController.stop(app) }
 
-    fun stopOutage() = viewModelScope.launch {
-        db.outageDao().findOpen()?.let { db.outageDao().update(it.copy(endMillis = System.currentTimeMillis())) }
-    }
-
-    fun addOutage(o: Outage) = viewModelScope.launch { db.outageDao().insert(o) }
-    fun updateOutage(o: Outage) = viewModelScope.launch { db.outageDao().update(o) }
-    fun deleteOutage(o: Outage) = viewModelScope.launch { db.outageDao().delete(o) }
-    fun clearOutages() = viewModelScope.launch { db.outageDao().clear() }
+    fun addOutage(o: Outage) = changeAndRefresh { db.outageDao().insert(o) }
+    fun updateOutage(o: Outage) = changeAndRefresh { db.outageDao().update(o) }
+    fun deleteOutage(o: Outage) = changeAndRefresh { db.outageDao().delete(o) }
+    fun clearOutages() = changeAndRefresh { db.outageDao().clear() }
 
     // ----- schedule -----
     fun addCut(c: ScheduledCut) = viewModelScope.launch {
@@ -87,6 +98,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         db.scheduleDao().delete(c)
         ReminderScheduler.reschedule(app)
     }
+
+    fun setOutageAlerts(enabled: Boolean) = updateSettings { it.copy(outageAlerts = enabled) }
 
     fun setNotifications(enabled: Boolean) = viewModelScope.launch {
         repo.update { it.copy(notifications = enabled) }

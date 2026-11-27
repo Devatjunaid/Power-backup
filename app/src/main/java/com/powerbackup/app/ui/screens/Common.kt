@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun CalcTabs(selected: Int, nav: Navigator) {
     val routes = listOf(Routes.LOADS, Routes.SIZING, Routes.BACKUP)
-    Segmented(listOf("Loads", "Inverter size", "Backup time"), selected, { i -> if (i != selected) nav.switchTo(routes[i]) })
+    Segmented(listOf("Loads", "Inverter", "Backup"), selected, { i -> if (i != selected) nav.switchTo(routes[i]) })
 }
 
 /** Current time, refreshed every second, for live timers. */

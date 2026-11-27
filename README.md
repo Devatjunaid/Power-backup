@@ -2,46 +2,66 @@
 
 Native Android app (Kotlin + Jetpack Compose, Material 3, Room, DataStore, AdMob).
 
-## Screens (12 + splash + exit popup)
+## What's new in 1.1.0
+
+- **Material 3 redesign**: light and dark themes (follow system, or pick one in More → Appearance), optional
+  Material You wallpaper colours on Android 12+, collapsing large top app bars, M3 segmented buttons, filter chips,
+  list items, cards and motion between screens.
+- **Live outage notification**: while an outage is logged, an ongoing notification shows a running timer and when the
+  backup should last until, with a **Power is back** button. A heads-up alert fires 10, 15 or 30 minutes (configurable)
+  before the battery is estimated to run out.
+- **Home-screen widget**: grid status, estimated backup and one-tap **Power went out / Power is back**. During an outage
+  it shows a live timer. Add it from the launcher or More → Outage alerts → Add home-screen widget.
+- **Stretch my backup planner**: pick how long you need power (or "until the current cut ends"), see how many minutes
+  switching off each appliance buys, pin must-haves and let **Auto-plan** switch off the heaviest loads first. During an
+  outage it starts from the charge already used.
+- Fixes: DC cable and fuse sizes no longer cap out for big systems (parallel runs and a warning instead); series/parallel
+  wiring is shown for large banks; the hour-of-day heatmap counts every clock hour an outage touches; reminders use the
+  realistic (Peukert) runtime; reminders survive app updates and time/time-zone changes; CSV export is safe from
+  spreadsheet formula injection; a running outage with no loads on backup no longer shows "Ran out".
+
+<p>
+<img src="docs/screenshots/light_01_home.png" width="200"> <img src="docs/screenshots/dark_01_home.png" width="200">
+<img src="docs/screenshots/light_08_planner.png" width="200"> <img src="docs/screenshots/dark_05_outages.png" width="200">
+</p>
+
+## Screens (13 + splash + exit popup)
 
 | # | Screen | What it does |
 |---|--------|--------------|
 | – | Animated splash | Sun rises over a solar panel, energy flows through a bolt into a charging battery, wordmark settles in |
 | 1 | Setup (onboarding / My system) | Inverter VA, waveform, battery type, Ah, voltage, count, age, charger current |
-| 2 | Home | Backup estimate, inverter load meter, one-tap outage logging, month stats, next scheduled cut, tools |
+| 2 | Home | Backup estimate (or backup left during an outage), inverter load meter, one-tap outage logging, month stats, next cut, tools |
 | 3 | Load builder | Appliances with presets (24), quantity, hours, start-up surge, "runs on backup" switch |
-| 4 | Inverter / UPS sizing | VA, battery bank (lead-acid or LiFePO4), system voltage, DC current, cable mm², DC fuse, formula steps |
+| 4 | Inverter / UPS sizing | VA, battery bank and wiring, system voltage, DC current, cable mm² (parallel runs when needed), DC fuse, formula steps |
 | 5 | Backup time | Load slider, ideal vs Peukert-adjusted runtime, runtime-by-load chart, recharge time |
 | 6 | Solar size | Peak-sun hours, three goals, panel count, kWp, roof area, MPPT, system voltage, savings |
 | 7 | Outage log | Live timer with backup countdown, scheduled/unscheduled, notes, filters, manual entry |
 | 8 | Insights | 7-day / month / 90-day stats, daily chart, hour-of-day heatmap, backup coverage, battery advice |
-| 9 | Schedule | Weekly load-shedding slots, coverage check per slot, reminders before each cut |
-| 10 | Battery health | Health estimate (age + logged cycles, or a timed backup test), maintenance checklist |
-| 11 | Buying guide | Tubular vs LiFePO4, inverter vs UPS, pure vs modified sine, buying checklist |
-| 12 | More / Settings | Schedule reminders, calculation defaults, CSV export, clear log, consent, rate, privacy |
+| 9 | Schedule | Weekly load-shedding slots (including past midnight), coverage check per slot, reminders before each cut |
+| 10 | Stretch my backup | Target runtime, battery charge, per-appliance minutes gained, pin and Auto-plan, save as backup loads |
+| 11 | Battery health | Health estimate (age + logged cycles, or a timed backup test), maintenance checklist |
+| 12 | Buying guide | Tubular vs LiFePO4, inverter vs UPS, pure vs modified sine, buying checklist |
+| 13 | More / Settings | Theme, wallpaper colours, outage alerts, widget, reminders, calculation defaults, CSV export, consent, privacy |
 
 ## Ads (AdMob)
 
 | Format | Where |
 |--------|-------|
 | Adaptive banner | Bottom of every screen, above the navigation bar |
-| Interstitial | Every main function: bottom-nav tabs, calculator tabs, tool tiles, feature links, stopping an outage |
-| Native | Free space on every screen (12) and in the exit popup |
+| Interstitial | When opening a feature (tool tiles, links). Never on tab or calculator-tab switches, never while logging an outage |
+| Native | Free space on Home, Insights, Solar, Schedule, Battery, Guide and More. Not next to the outage button, not in onboarding or the exit dialog |
 | Rewarded | Outage report PDF, outage CSV export (Insights and Settings), inverter & battery plan PDF |
 | Consent | Google UMP consent form (GDPR / US states) before any ad request |
 
-All ad code is in `app/src/main/java/com/powerbackup/app/ads/`.
+Interstitial limits live in `AdManager`: `INTERSTITIAL_COOLDOWN_SECONDS = 90` between two interstitials and
+`FIRST_INTERSTITIAL_DELAY_SECONDS = 60` after the app starts. All ad code is in `app/src/main/java/com/powerbackup/app/ads/`.
 
 ### Before publishing
 
-1. **Replace the test IDs** in `app/src/main/res/values/ads.xml` with your own AdMob app ID and ad-unit IDs.
-   The project ships with Google's official test IDs so you can run it safely.
-2. **Interstitial frequency:** `AdManager.INTERSTITIAL_COOLDOWN_SECONDS` is `0` (no cap), as requested.
-   AdMob's policy discourages an interstitial after every user action and can limit ad serving for it;
-   a value of 45–90 is the usual safe range. It is a one-line change.
-3. Set `PRIVACY_POLICY_URL` in `ui/screens/SettingsScreen.kt` to your hosted privacy policy (required for apps with ads).
-4. In Play Console, complete the Data safety form (AdMob collects device identifiers).
-5. Create a signing key and build: **Build → Generate Signed App Bundle**.
+1. `res/values/ads.xml` holds the live AdMob IDs. Register your phone as a test device in AdMob before running debug builds.
+2. In Play Console, complete the Data safety form (AdMob collects device identifiers).
+3. Build with **Build → Generate Signed App Bundle** (version 1.1.0, versionCode 4).
 
 ## Build
 
@@ -64,6 +84,7 @@ app/src/main/java/com/powerbackup/app/
   data/       Room entities/DAOs/database, DataStore settings
   domain/     PowerCalc (all formulas), OutageAnalytics, presets, formatting
   export/     PDF and CSV reports + share sheet
-  service/    Boot receiver, schedule reminders, notifications
-  ui/         Navigation shell, splash, exit dialog, theme, components, screens/
+  service/    OutageController (start/stop, live notification, run-out alarm), boot receiver, reminders
+  widget/     Home-screen outage widget
+  ui/         Navigation shell, splash, exit dialog, Material 3 theme, components, screens/
 ```

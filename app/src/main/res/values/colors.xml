@@ -3,4 +3,23 @@
     <color name="navy_dark">#FF0B1524</color>
     <color name="amber">#FFF5B301</color>
     <color name="ic_launcher_background">#FF14233A</color>
+
+    <!-- Home-screen widget -->
+    <color name="widget_bg">#FFF2F3F8</color>
+    <color name="widget_good">#FF15803D</color>
+    <color name="widget_accent">#FF1E3A5F</color>
+    <color name="widget_muted">#FF43474E</color>
+    <color name="widget_outage">#FFB93A0B</color>
+    <color name="widget_outage_ink">#FF8E2C08</color>
+    <color name="widget_on_outage_muted">#FFFFE4D6</color>
+
+    <!-- Native ad card (follows light / dark theme) -->
+    <color name="ad_bg">#FFF2F3F8</color>
+    <color name="ad_line">#FFC3C6CF</color>
+    <color name="ad_text">#FF181C22</color>
+    <color name="ad_muted">#FF43474E</color>
+    <color name="ad_badge">#FFF5B301</color>
+    <color name="ad_badge_text">#FF261A00</color>
+    <color name="ad_cta">#FF1E3A5F</color>
+    <color name="ad_cta_text">#FFFFFFFF</color>
 </resources>

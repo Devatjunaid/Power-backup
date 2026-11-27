@@ -116,11 +116,20 @@ object ReportExporter {
             out.write("start,end,duration_minutes,type,note\n")
             outages.sortedBy { it.startMillis }.forEach { o ->
                 val end = o.endMillis?.let { Fmt.full(it) } ?: "ongoing"
-                val note = o.note.replace("\"", "\"\"")
-                out.write("\"${Fmt.full(o.startMillis)}\",\"$end\",${o.durationMillis() / 60000},${OutageType.label(o.type)},\"$note\"\n")
+                val cells = listOf(Fmt.full(o.startMillis), end, (o.durationMillis() / 60000).toString(), OutageType.label(o.type), o.note)
+                out.write(cells.joinToString(",") { csvCell(it) } + "\n")
             }
         }
         return uriFor(context, file)
+    }
+
+    /**
+     * Quotes a CSV cell and neutralises spreadsheet formulas: text starting with = + - @ (or a tab/CR)
+     * would otherwise run as a formula when the file is opened in Excel or Sheets.
+     */
+    private fun csvCell(raw: String): String {
+        val safe = if (raw.isNotEmpty() && raw[0] in "=+-@\t\r" && raw.toDoubleOrNull() == null) "'$raw" else raw
+        return "\"" + safe.replace("\"", "\"\"") + "\""
     }
 
     fun sizingPlanPdf(context: Context, loadWatts: Int, hours: Double, chemistry: String, r: SizingResult, s: AppSettings): Uri {
@@ -133,7 +142,10 @@ object ReportExporter {
         w.heading("Recommended system")
         w.line("Inverter: ${r.inverterVa} VA pure sine (minimum ${r.minVa} VA)")
         w.line("Battery: ${r.battery.count} × ${r.battery.ah} Ah at ${r.battery.systemVoltage} V system (${r.battery.storedWh} Wh stored)")
-        w.line("DC current: ${Fmt.num(r.dcAmps)} A · battery cable ${r.cableMm2} mm² · DC fuse ${r.fuseAmps} A")
+        w.line("Wiring: ${r.battery.wiring}")
+        val runs = if (r.cableRuns > 1) "${r.cableRuns} parallel runs of " else ""
+        w.line("DC current: ${Fmt.num(r.dcAmps)} A · battery cable $runs${r.cableMm2} mm² · DC fuse ${r.fuseAmps} A")
+        if (r.highCurrent) w.line("Very high DC current: a higher-voltage system or several inverters is safer.", muted = true)
         w.heading("How it was calculated")
         w.line("Inverter VA = load ÷ power factor ${s.powerFactor} × (1 + ${s.headroomPercent}% headroom)")
         w.line("Energy = $loadWatts W × ${Fmt.num(hours)} h = ${r.energyWh} Wh")

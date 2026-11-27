@@ -2,8 +2,6 @@
 
 package com.powerbackup.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,19 +12,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.PowerOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,14 +36,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.powerbackup.app.ads.NativeAdCard
 import com.powerbackup.app.data.Appliance
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
@@ -50,21 +47,20 @@ import com.powerbackup.app.domain.Presets
 import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.Routes
-import com.powerbackup.app.ui.components.CardShape
+import com.powerbackup.app.ui.components.AppScreen
+import com.powerbackup.app.ui.components.BodyMuted
 import com.powerbackup.app.ui.components.Hairline
+import com.powerbackup.app.ui.components.HeroCard
 import com.powerbackup.app.ui.components.HeroStat
 import com.powerbackup.app.ui.components.Meter
-import com.powerbackup.app.ui.components.NavyCard
 import com.powerbackup.app.ui.components.NumberField
 import com.powerbackup.app.ui.components.Pill
 import com.powerbackup.app.ui.components.Pills
 import com.powerbackup.app.ui.components.PrimaryButton
-import com.powerbackup.app.ui.components.ScreenColumn
-import com.powerbackup.app.ui.components.ScreenHeader
 import com.powerbackup.app.ui.components.SecondaryButton
 import com.powerbackup.app.ui.components.SectionTitle
-import com.powerbackup.app.ui.theme.NumberStyle
-import com.powerbackup.app.ui.theme.PB
+import com.powerbackup.app.ui.components.TonalButton
+import com.powerbackup.app.ui.theme.AppTheme
 
 @Composable
 fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
@@ -75,13 +71,12 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
     var adding by remember { mutableStateOf(false) }
     val capacity = PowerCalc.inverterWattCapacity(s)
 
-    ScreenColumn {
-        ScreenHeader("Calculate")
+    AppScreen(title = "Calculate") {
         CalcTabs(0, nav)
 
-        NavyCard {
+        HeroCard {
             Row {
-                HeroStat("On backup (${load.onBackupCount} of ${load.totalCount})", "${load.backupWatts} W", Modifier.weight(1f), big = true, valueColor = PB.Amber)
+                HeroStat("On backup (${load.onBackupCount} of ${load.totalCount})", "${load.backupWatts} W", Modifier.weight(1f), big = true, valueColor = AppTheme.colors.heroAccent)
                 HeroStat("Est. backup time", Fmt.hours(PowerCalc.backupHours(s, load.backupWatts)), Modifier.weight(1f), big = true)
             }
             Row {
@@ -91,7 +86,7 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
             val frac = if (capacity > 0) load.backupWatts / capacity.toFloat() else 0f
             val surgeOk = load.peakWatts <= capacity * 2
             Row {
-                Text("Fits your ${s.inverterVa} VA inverter?", style = MaterialTheme.typography.bodySmall, color = PB.OnNavyMuted, modifier = Modifier.weight(1f))
+                Text("Fits your ${s.inverterVa} VA inverter?", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted, modifier = Modifier.weight(1f))
                 Text(
                     "${(frac * 100).toInt()}% of $capacity W · " + when {
                         frac > 1f -> "overloaded"
@@ -99,45 +94,42 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
                         frac > 0.8f -> "tight"
                         else -> "OK"
                     },
-                    style = MaterialTheme.typography.bodySmall, color = Color.White,
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Meter(frac, fill = if (frac > 0.8f) Color(0xFFF28B5B) else PB.Amber)
+            Meter(frac, fill = if (frac > 0.8f) AppTheme.colors.chartHighlight else AppTheme.colors.heroAccent)
         }
 
-        SectionTitle("Your appliances") { Text("Switch = runs on backup", fontSize = 12.sp, color = PB.Muted) }
-        Column(Modifier.fillMaxWidth().clip(CardShape).background(PB.Card).border(1.dp, PB.Line, CardShape)) {
+        SectionTitle("Your appliances")
+        BodyMuted("The switch marks what runs on backup. Tap a row to edit it.")
+        Card(
+            modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
             if (appliances.isEmpty()) {
-                Text("No appliances yet. Add what you run during an outage.", color = PB.Muted, modifier = Modifier.padding(16.dp))
+                Text("No appliances yet. Add what you run during an outage.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             }
             appliances.forEachIndexed { i, a ->
-                if (i > 0) Hairline()
-                Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { editing = a }.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(if (a.quantity > 1) "${a.name} × ${a.quantity}" else a.name, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "${a.watts} W each · ${Fmt.num(a.hoursPerDay)} h/day" + if (a.surgeFactor > 1) " · ${Fmt.num(a.surgeFactor)}× surge" else "",
-                            style = MaterialTheme.typography.bodySmall, color = PB.Muted,
-                        )
-                    }
-                    Text("${a.totalWatts} W", style = NumberStyle.copy(fontSize = 13.sp), modifier = Modifier.padding(end = 6.dp))
-                    Switch(
-                        checked = a.onBackup,
-                        onCheckedChange = { vm.updateAppliance(a.copy(onBackup = it)) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = PB.Navy),
-                    )
-                }
+                if (i > 0) Hairline(Modifier.padding(horizontal = 16.dp))
+                ListItem(
+                    headlineContent = { Text(if (a.quantity > 1) "${a.name} × ${a.quantity}" else a.name) },
+                    supportingContent = {
+                        Text("${a.totalWatts} W · ${Fmt.num(a.hoursPerDay)} h/day" + if (a.surgeFactor > 1) " · ${Fmt.num(a.surgeFactor)}× surge" else "")
+                    },
+                    trailingContent = {
+                        Switch(checked = a.onBackup, onCheckedChange = { vm.updateAppliance(a.copy(onBackup = it)) })
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable(role = Role.Button) { editing = a },
+                )
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SecondaryButton("Add appliance", { adding = true }, Modifier.weight(1f), icon = Icons.Outlined.Add)
+            TonalButton("Stretch", { nav.open(Routes.PLANNER) }, Modifier.weight(1f), icon = Icons.Outlined.PowerOff)
         }
-        NativeAdCard()
-        PrimaryButton("Size my inverter & battery", { nav.open(Routes.SIZING) }, Modifier.fillMaxWidth(), amber = true, icon = Icons.AutoMirrored.Filled.ArrowForward)
+        PrimaryButton("Size my inverter & battery", { nav.switchTo(Routes.SIZING) }, Modifier.fillMaxWidth(), amber = true, icon = Icons.AutoMirrored.Filled.ArrowForward)
     }
 
     if (adding || editing != null) {
@@ -180,7 +172,7 @@ private fun ApplianceDialog(initial: Appliance?, onDismiss: () -> Unit, onSave: 
                         }
                     }
                 }
-                OutlinedTextField(name, { name = it.take(40) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it.take(40) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium)
                 androidx.compose.runtime.key(presetKey) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NumberField("Watts", watts, { watts = it }, Modifier.weight(1f), suffix = "W")
@@ -191,11 +183,14 @@ private fun ApplianceDialog(initial: Appliance?, onDismiss: () -> Unit, onSave: 
                         NumberField("Start surge", surge, { surge = it }, Modifier.weight(1f), suffix = "×", decimals = true)
                     }
                 }
-                Text("Surge: motors (fridge, pump, cooler) briefly draw 2–3× at start-up. Leave 1 for others.", fontSize = 12.sp, color = PB.Muted)
+                BodyMuted("Surge: motors (fridge, pump, cooler) briefly draw 2–3× at start-up. Leave 1 for others.")
                 if (onDelete != null) {
-                    TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 44.dp)) {
-                        Icon(Icons.Outlined.Delete, contentDescription = null, tint = PB.Outage)
-                        Text("  Delete appliance", color = PB.Outage)
+                    TextButton(
+                        onClick = onDelete, modifier = Modifier.heightIn(min = 44.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) {
+                        Icon(Icons.Outlined.Delete, contentDescription = null)
+                        Text("  Delete appliance")
                     }
                 }
             }
@@ -218,6 +213,5 @@ private fun ApplianceDialog(initial: Appliance?, onDismiss: () -> Unit, onSave: 
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        shape = RoundedCornerShape(20.dp),
     )
 }

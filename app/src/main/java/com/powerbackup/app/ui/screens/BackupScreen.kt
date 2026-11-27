@@ -19,28 +19,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.powerbackup.app.ads.NativeAdCard
 import com.powerbackup.app.data.BatteryType
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
 import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.components.AppCard
+import com.powerbackup.app.ui.components.AppScreen
+import com.powerbackup.app.ui.components.HeroCard
 import com.powerbackup.app.ui.components.Meter
-import com.powerbackup.app.ui.components.NavyCard
 import com.powerbackup.app.ui.components.NumberField
 import com.powerbackup.app.ui.components.Pills
-import com.powerbackup.app.ui.components.ScreenColumn
-import com.powerbackup.app.ui.components.ScreenHeader
 import com.powerbackup.app.ui.components.SecondaryButton
 import com.powerbackup.app.ui.components.StatTile
+import com.powerbackup.app.ui.theme.AppTheme
 import com.powerbackup.app.ui.theme.NumberStyle
-import com.powerbackup.app.ui.theme.PB
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -55,11 +51,11 @@ fun BackupScreen(vm: MainViewModel, nav: Navigator) {
 
     fun edit(t: (com.powerbackup.app.data.AppSettings) -> com.powerbackup.app.data.AppSettings) { local = t(local); saved = false }
 
-    ScreenColumn {
-        ScreenHeader("Calculate")
+    AppScreen(title = "Calculate") {
         CalcTabs(2, nav)
 
         AppCard {
+            Text("Battery bank", style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumberField("Battery", local.batteryAh.toDouble(), { v -> edit { it.copy(batteryAh = v.toInt().coerceAtLeast(1)) } }, Modifier.weight(1f), suffix = "Ah")
                 NumberField("Volts", local.batteryVoltage.toDouble(), { v -> edit { it.copy(batteryVoltage = v.toInt().coerceAtLeast(1)) } }, Modifier.weight(1f), suffix = "V")
@@ -76,28 +72,31 @@ fun BackupScreen(vm: MainViewModel, nav: Navigator) {
         }
 
         val w = loadW.toInt()
-        NavyCard {
+        HeroCard {
             Row {
-                Text("Load on inverter", style = MaterialTheme.typography.bodySmall, color = PB.OnNavyMuted, modifier = Modifier.weight(1f))
-                Text("$w W", style = NumberStyle.copy(fontSize = 15.sp), color = Color.White)
+                Text("Load on inverter", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.onHeroMuted, modifier = Modifier.weight(1f))
+                Text("$w W", style = NumberStyle.copy(fontSize = 16.sp))
             }
             Slider(
                 value = loadW.coerceIn(50f, maxLoad), onValueChange = { loadW = it }, valueRange = 50f..maxLoad,
-                colors = SliderDefaults.colors(thumbColor = PB.Amber, activeTrackColor = PB.Amber, inactiveTrackColor = PB.NavyLine),
+                colors = SliderDefaults.colors(
+                    thumbColor = AppTheme.colors.heroAccent, activeTrackColor = AppTheme.colors.heroAccent,
+                    inactiveTrackColor = AppTheme.colors.heroTrack,
+                ),
             )
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text("Backup time", style = MaterialTheme.typography.bodySmall, color = PB.OnNavyMuted)
-                    Text(Fmt.hours(PowerCalc.backupHours(local, w)), fontSize = 42.sp, fontWeight = FontWeight.Bold, color = PB.Amber)
+                    Text("Backup time", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted)
+                    Text(Fmt.hours(PowerCalc.backupHours(local, w)), style = NumberStyle.copy(fontSize = 42.sp), color = AppTheme.colors.heroAccent)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Realistic at this draw", style = MaterialTheme.typography.bodySmall, color = PB.OnNavyMuted)
-                    Text(Fmt.hours(PowerCalc.realisticHours(local, w)), style = NumberStyle.copy(fontSize = 18.sp), color = Color.White)
+                    Text("Realistic at this draw", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted)
+                    Text(Fmt.hours(PowerCalc.realisticHours(local, w)), style = NumberStyle.copy(fontSize = 20.sp))
                 }
             }
             Text(
                 "Batteries give less than their rated Ah when drained fast (Peukert effect), lead-acid most of all. Plan around the lower number.",
-                fontSize = 12.sp, color = PB.OnNavyMuted,
+                style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted,
             )
         }
 
@@ -109,10 +108,10 @@ fun BackupScreen(vm: MainViewModel, nav: Navigator) {
             steps.forEach { step ->
                 val h = PowerCalc.backupHours(local, step)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("$step W", style = NumberStyle.copy(fontSize = 12.sp), color = PB.Muted, modifier = Modifier.width(60.dp))
+                    Text("$step W", style = NumberStyle.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(60.dp))
                     Meter(
-                        (h / maxH).toFloat(), Modifier.weight(1f), track = PB.LineSoft,
-                        fill = if (step == closest) PB.Amber else PB.Navy, height = 14.dp,
+                        (h / maxH).toFloat(), Modifier.weight(1f), track = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        fill = if (step == closest) AppTheme.colors.accent else MaterialTheme.colorScheme.primary, height = 12.dp,
                     )
                     Text(Fmt.hours(h), style = NumberStyle.copy(fontSize = 12.sp), textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
                 }
@@ -123,8 +122,6 @@ fun BackupScreen(vm: MainViewModel, nav: Navigator) {
             StatTile("~" + Fmt.hours(PowerCalc.rechargeHours(local)), "full recharge at ${local.chargerAmps} A", Modifier.weight(1f))
             StatTile("${Fmt.int(PowerCalc.usableWh(local))} Wh", "usable energy", Modifier.weight(1f))
         }
-
-        NativeAdCard()
 
         SecondaryButton(if (saved) "Saved as my system ✓" else "Save as my system", {
             val l = local

@@ -1,0 +1,14 @@
+<resources>
+    <color name="widget_bg">#FF1D2024</color>
+    <color name="widget_good">#FF7DD99A</color>
+    <color name="widget_accent">#FFF5BF48</color>
+    <color name="widget_muted">#FFC3C6CF</color>
+    <color name="widget_outage">#FFA8370E</color>
+
+    <color name="ad_bg">#FF1D2024</color>
+    <color name="ad_line">#FF43474E</color>
+    <color name="ad_text">#FFE2E2E9</color>
+    <color name="ad_muted">#FFC3C6CF</color>
+    <color name="ad_cta">#FFA8C8FF</color>
+    <color name="ad_cta_text">#FF06305F</color>
+</resources>

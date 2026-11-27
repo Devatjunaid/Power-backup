@@ -11,7 +11,6 @@ import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -80,8 +79,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 val (start, length) = ReminderScheduler.extras(intent)
                 val s = app.settings.current()
                 if (start > 0 && s.notifications) {
-                    val load = PowerCalc.summarize(app.database.applianceDao().observeAll().first()).backupWatts
-                    val backup = PowerCalc.backupHours(s, load)
+                    val load = PowerCalc.summarize(app.database.applianceDao().getAll()).backupWatts
+                    // Realistic (Peukert-adjusted) runtime, so the reminder doesn't promise more than the battery gives.
+                    val backup = PowerCalc.realisticHours(s, load)
                     val cutHours = length / 60.0
                     val verdict = if (s.warnBackupShort && backup < cutHours)
                         "Backup (~${Fmt.hours(backup)}) won't last — switch off heavy loads."

@@ -25,12 +25,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Central place for every AdMob format the app uses.
  *
- * Interstitials: shown when the user opens a main function. [INTERSTITIAL_COOLDOWN_SECONDS] is the
- * minimum gap between two interstitials. It is 0 (no cap) as requested; AdMob policy discourages an
- * interstitial after every action, so raising it to 45-90 s lowers the risk of ad serving limits.
+ * Interstitials are shown when the user opens a feature (a tool tile or link), never on tab switches,
+ * calculator tabs or while logging an outage. Two limits keep them inside AdMob's guidance:
+ * [INTERSTITIAL_COOLDOWN_SECONDS] between two interstitials and [FIRST_INTERSTITIAL_DELAY_SECONDS]
+ * after the app starts, so nobody gets an ad before they have used the app.
  */
 object AdManager {
-    const val INTERSTITIAL_COOLDOWN_SECONDS = 60L
+    const val INTERSTITIAL_COOLDOWN_SECONDS = 90L
+    const val FIRST_INTERSTITIAL_DELAY_SECONDS = 60L
 
     /** Becomes true once consent allows ad requests and the SDK is initialised. Compose observes it. */
     var adsReady by mutableStateOf(false)
@@ -42,6 +44,7 @@ object AdManager {
     private var interstitial: InterstitialAd? = null
     private var interstitialLoading = false
     private var lastInterstitialAt = 0L
+    private var sdkStartedAt = 0L
     private var showingFullScreen = false
 
     private var rewarded: RewardedAd? = null
@@ -78,6 +81,7 @@ object AdManager {
     private fun start(activity: Activity) {
         if (!started.compareAndSet(false, true)) return
         val app = activity.applicationContext
+        sdkStartedAt = SystemClock.elapsedRealtime()
         MobileAds.initialize(app) {
             adsReady = true
             loadInterstitial(app)
@@ -107,7 +111,9 @@ object AdManager {
     /** Shows an interstitial if one is ready, then always runs [onDone] so the user is never blocked. */
     fun showInterstitial(activity: Activity?, onDone: () -> Unit) {
         val ad = interstitial
-        val cooled = SystemClock.elapsedRealtime() - lastInterstitialAt >= INTERSTITIAL_COOLDOWN_SECONDS * 1000
+        val now = SystemClock.elapsedRealtime()
+        val cooled = now - lastInterstitialAt >= INTERSTITIAL_COOLDOWN_SECONDS * 1000 &&
+            now - sdkStartedAt >= FIRST_INTERSTITIAL_DELAY_SECONDS * 1000
         if (activity == null || ad == null || !cooled || showingFullScreen) {
             activity?.let { loadInterstitial(it.applicationContext) }
             onDone()

@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powerbackup.app.ads.AdManager
@@ -49,14 +48,15 @@ import com.powerbackup.app.ui.components.AppCard
 import com.powerbackup.app.ui.components.Banner
 import com.powerbackup.app.ui.components.PrimaryButton
 import com.powerbackup.app.ui.components.RewardGateDialog
-import com.powerbackup.app.ui.components.ScreenColumn
-import com.powerbackup.app.ui.components.ScreenHeader
+import com.powerbackup.app.ui.components.AppScreen
+import com.powerbackup.app.ui.components.BodyMuted
+import com.powerbackup.app.ui.components.SectionTitle
 import com.powerbackup.app.ui.components.SecondaryButton
 import com.powerbackup.app.ui.components.Segmented
 import com.powerbackup.app.ui.components.StatTile
 import com.powerbackup.app.ui.components.Tone
 import com.powerbackup.app.ui.theme.NumberStyle
-import com.powerbackup.app.ui.theme.PB
+import com.powerbackup.app.ui.theme.AppTheme
 import java.time.LocalDate
 import kotlin.math.ceil
 
@@ -80,15 +80,21 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
     val backupH = PowerCalc.backupHours(s, load.backupWatts)
     val st = OutageAnalytics.stats(outages, backupH, from, today)
 
-    ScreenColumn {
-        ScreenHeader("Insights", subtitle = "${Fmt.day(from)} – ${Fmt.day(today)}", onBack = { nav.back() })
+    val barColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val highlight = AppTheme.colors.chartHighlight
+    val emptyCell = MaterialTheme.colorScheme.surfaceContainerHighest
+    val heatLow = MaterialTheme.colorScheme.primaryContainer
+    val good = AppTheme.colors.good
+
+    AppScreen(title = "Insights", subtitle = "${Fmt.day(from)} – ${Fmt.day(today)}", onBack = { nav.back() }) {
         Segmented(listOf("7 days", Fmt.month(today).substringBefore(' '), "90 days"), period, { period = it })
 
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile("${st.count}", "outages", Modifier.weight(1f))
             StatTile(Fmt.num(st.totalMs / 3_600_000.0) + "h", "total off", Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(Fmt.millis(st.avgMs), "average", Modifier.weight(1f))
             StatTile(Fmt.millis(st.longestMs), "longest", Modifier.weight(1f))
         }
@@ -99,28 +105,28 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
             val maxH = ceil((days.maxOfOrNull { it.second } ?: 0.0).coerceAtLeast(1.0)).toFloat()
             val worst = days.maxByOrNull { it.second }
             Row(verticalAlignment = Alignment.Top) {
-                Text("${maxH.toInt()}h", style = NumberStyle.copy(fontSize = 10.sp), color = PB.Muted)
+                Text("${maxH.toInt()}h", style = NumberStyle.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Canvas(
                     Modifier.weight(1f).height(140.dp).semantics { contentDescription = "Bar chart of daily hours without grid power" }
                 ) {
                     val n = days.size.coerceAtLeast(1)
                     val gap = if (n > 40) 1.dp.toPx() else 4.dp.toPx()
                     val bw = (size.width - gap * (n - 1)) / n
-                    drawLine(PB.LineSoft, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1f)
-                    drawLine(Color(0xFFC4C8C0), Offset(0f, size.height), Offset(size.width, size.height), 1.5f)
+                    drawLine(gridColor.copy(alpha = 0.5f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1f)
+                    drawLine(gridColor, Offset(0f, size.height), Offset(size.width, size.height), 1.5f)
                     days.forEachIndexed { i, (_, h) ->
                         val bh = (h / maxH * size.height).toFloat()
                         if (bh > 0) drawRoundRect(
-                            if (worst != null && h == worst.second && h > 0) Color(0xFFE46A2E) else PB.Navy,
+                            if (worst != null && h == worst.second && h > 0) highlight else barColor,
                             topLeft = Offset(i * (bw + gap), size.height - bh),
                             size = Size(bw, bh),
-                            cornerRadius = CornerRadius(minOf(3.dp.toPx(), bw / 2)),
+                            cornerRadius = CornerRadius(minOf(4.dp.toPx(), bw / 2)),
                         )
                     }
                 }
             }
             if (worst != null && worst.second > 0) {
-                Text("Worst day: ${Fmt.day(worst.first)} — ${Fmt.hours(worst.second)}", fontSize = 12.sp, color = PB.Muted)
+                BodyMuted("Worst day: ${Fmt.day(worst.first)} — ${Fmt.hours(worst.second)}")
             }
         }
 
@@ -131,48 +137,47 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 freq.forEach { f ->
                     Box(
-                        Modifier.weight(1f).height(28.dp).clip(RoundedCornerShape(3.dp))
-                            .background(if (f == 0) PB.LineSoft else lerp(Color(0xFFC9D3E0), PB.Navy, f / maxF.toFloat()))
+                        Modifier.weight(1f).height(28.dp).clip(RoundedCornerShape(4.dp))
+                            .background(if (f == 0) emptyCell else lerp(heatLow, barColor, f / maxF.toFloat()))
                     )
                 }
             }
             Row {
-                listOf("12 AM", "6 AM", "12 PM", "6 PM", "11 PM").forEachIndexed { i, l ->
-                    Text(l, style = NumberStyle.copy(fontSize = 10.sp), color = PB.Muted, modifier = Modifier.weight(1f))
+                listOf("12 AM", "6 AM", "12 PM", "6 PM", "11 PM").forEach { l ->
+                    Text(l, style = NumberStyle.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 }
             }
             val top = freq.withIndex().filter { it.value > 0 }.sortedByDescending { it.value }.take(2).map { it.index }.sorted()
-            Text(
+            BodyMuted(
                 if (top.isEmpty()) "Log a few outages to see your peak hours."
-                else "Most often around " + top.joinToString(" and ") { Fmt.minuteOfDay(it * 60) } + ". Charge devices and fill water before then.",
-                fontSize = 12.sp, color = PB.Muted,
+                else "Most often around " + top.joinToString(" and ") { Fmt.minuteOfDay(it * 60) } + ". Charge devices and fill water before then."
             )
         }
 
         AppCard {
             Row {
                 Text("Did my backup last?", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text("${st.covered} / ${st.count}", style = NumberStyle.copy(fontSize = 15.sp), color = PB.Good)
+                Text("${st.covered} / ${st.count}", style = NumberStyle.copy(fontSize = 15.sp), color = good)
             }
             Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (st.count == 0) Box(Modifier.weight(1f).height(12.dp).background(PB.LineSoft))
-                if (st.covered > 0) Box(Modifier.weight(st.covered.toFloat()).height(12.dp).background(PB.Good))
-                if (st.count - st.covered > 0) Box(Modifier.weight((st.count - st.covered).toFloat()).height(12.dp).background(Color(0xFFE46A2E)))
+                if (st.count == 0) Box(Modifier.weight(1f).height(12.dp).background(emptyCell))
+                if (st.covered > 0) Box(Modifier.weight(st.covered.toFloat()).height(12.dp).background(good))
+                if (st.count - st.covered > 0) Box(Modifier.weight((st.count - st.covered).toFloat()).height(12.dp).background(highlight))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Legend(PB.Good, "Fully covered")
-                Legend(Color(0xFFE46A2E), "Ran out · ${Fmt.millis(st.uncoveredMs)}")
+                Legend(good, "Fully covered")
+                Legend(highlight, "Ran out · ${Fmt.millis(st.uncoveredMs)}")
             }
             if (st.count > st.covered && load.backupWatts > 0) {
                 val ah = PowerCalc.batteryToCover(s, load.backupWatts, st.longestMs / 3_600_000.0)
-                Banner("A ${s.batteryCount} × $ah Ah battery bank would have covered every outage in this period.", Tone.Warn) { nav.open(Routes.SIZING) }
+                Banner("A ${s.batteryCount} × $ah Ah battery bank would have covered every outage in this period.", Tone.Warn) { nav.switchTo(Routes.SIZING) }
             }
         }
 
         NativeAdCard(large = true)
 
-        Text("Reports", style = MaterialTheme.typography.titleSmall)
-        Text("Share a dated outage report with your electricity company, landlord or society.", fontSize = 13.sp, color = PB.Muted)
+        SectionTitle("Reports")
+        BodyMuted("Share a dated outage report with your electricity company, landlord or society.")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PrimaryButton("Report PDF", { gate = Export.PDF }, Modifier.weight(1.3f), icon = Icons.Outlined.Lock)
             SecondaryButton("CSV", { gate = Export.CSV }, Modifier.weight(1f), icon = Icons.Outlined.TableChart)
@@ -205,7 +210,7 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
 @Composable
 private fun Legend(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(color))
-        Text(label, fontSize = 12.sp, color = Color(0xFF4A515B), fontWeight = FontWeight.Normal)
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

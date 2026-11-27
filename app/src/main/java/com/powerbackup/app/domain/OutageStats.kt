@@ -4,6 +4,7 @@ import com.powerbackup.app.data.Outage
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 data class OutageStats(
     val count: Int,
@@ -35,13 +36,15 @@ object OutageAnalytics {
         val byDay = list.groupBy { Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() }
         val hours = IntArray(24)
         list.forEach { o ->
-            var t = o.startMillis
+            // Walk clock-hour buckets from the hour the outage started in, so an outage from
+            // 10:50 to 11:10 counts for both 10:00 and 11:00.
             val end = o.endMillis ?: now
-            var guard = 0
+            var hour = Instant.ofEpochMilli(o.startMillis).atZone(zone).truncatedTo(ChronoUnit.HOURS)
             val seen = HashSet<Int>()
-            while (t < end && guard < 48) {
-                seen += Instant.ofEpochMilli(t).atZone(zone).hour
-                t += 3_600_000
+            var guard = 0
+            while (hour.toInstant().toEpochMilli() < end && guard < 48) {
+                seen += hour.hour
+                hour = hour.plusHours(1)
                 guard++
             }
             if (seen.isEmpty()) seen += Instant.ofEpochMilli(o.startMillis).atZone(zone).hour

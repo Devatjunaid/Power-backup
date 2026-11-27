@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">PowerBackup</string>
     <string name="channel_reminders">Load-shedding reminders</string>
+    <string name="channel_outage">Outage in progress</string>
+    <string name="channel_outage_desc">Live timer and backup estimate while the power is out</string>
+    <string name="channel_alerts">Backup running low</string>
+    <string name="channel_alerts_desc">Warns shortly before your battery is estimated to run out</string>
+    <string name="widget_description">Grid status, backup estimate and one-tap outage logging</string>
 </resources>

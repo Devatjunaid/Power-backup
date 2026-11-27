@@ -1,19 +1,21 @@
 package com.powerbackup.app.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,7 +35,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powerbackup.app.ads.NativeAdCard
@@ -42,17 +43,17 @@ import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
 import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
+import com.powerbackup.app.ui.components.AppScreen
 import com.powerbackup.app.ui.components.Banner
+import com.powerbackup.app.ui.components.HeroCard
 import com.powerbackup.app.ui.components.HeroStat
 import com.powerbackup.app.ui.components.ListCard
-import com.powerbackup.app.ui.components.NavyCard
 import com.powerbackup.app.ui.components.NumberField
-import com.powerbackup.app.ui.components.ScreenColumn
-import com.powerbackup.app.ui.components.ScreenHeader
-import com.powerbackup.app.ui.components.SecondaryButton
 import com.powerbackup.app.ui.components.StatusBadge
+import com.powerbackup.app.ui.components.TonalButton
 import com.powerbackup.app.ui.components.Tone
-import com.powerbackup.app.ui.theme.PB
+import com.powerbackup.app.ui.theme.AppTheme
+import com.powerbackup.app.ui.theme.NumberStyle
 
 private data class Task(val id: String, val name: String, val how: String, val intervalDays: Int, val applies: (BatteryType) -> Boolean)
 
@@ -79,31 +80,29 @@ fun BatteryScreen(vm: MainViewModel, nav: Navigator) {
     val health = PowerCalc.batteryHealth(s, hoursOnBackup, load.backupWatts)
     val now = System.currentTimeMillis()
 
-    ScreenColumn {
-        ScreenHeader("Battery", subtitle = "${s.batteryCount} × ${s.batteryAh} Ah · ${s.batteryType.label}", onBack = { nav.back() })
+    val ringTrack = AppTheme.colors.heroTrack
+    val ringFill = if (health.percent >= 70) AppTheme.colors.heroAccent else AppTheme.colors.chartHighlight
+    val animatedPct by animateFloatAsState(health.percent / 100f, label = "health")
 
-        NavyCard {
+    AppScreen(title = "Battery health", subtitle = "${s.batteryCount} × ${s.batteryAh} Ah · ${s.batteryType.label}", onBack = { nav.back() }) {
+        HeroCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(116.dp).semantics { contentDescription = "Estimated health ${health.percent} percent" }) {
                         val stroke = 12.dp.toPx()
                         val inset = stroke / 2
                         val arcSize = Size(size.width - stroke, size.height - stroke)
-                        drawArc(PB.NavyLine, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-                        drawArc(
-                            if (health.percent >= 70) PB.Amber else Color(0xFFF28B5B),
-                            -90f, 360f * health.percent / 100f, false, Offset(inset, inset), arcSize,
-                            style = Stroke(stroke, cap = StrokeCap.Round),
-                        )
+                        drawArc(ringTrack, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                        drawArc(ringFill, -90f, 360f * animatedPct, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${health.percent}%", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                        Text(if (health.calibrated) "measured" else "health est.", color = PB.OnNavyMuted, fontSize = 11.sp)
+                        Text("${health.percent}%", style = NumberStyle.copy(fontSize = 26.sp))
+                        Text(if (health.calibrated) "measured" else "health est.", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.onHeroMuted)
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HeroStat("Real backup now", Fmt.hours(backupH * health.percent / 100.0), big = true)
-                    Text("was ${Fmt.hours(backupH)} when new", color = PB.OnNavyMuted, fontSize = 11.sp)
+                    Text("was ${Fmt.hours(backupH)} when new", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.onHeroMuted)
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         HeroStat("Age", if (s.installedMillis > 0) "${health.ageMonths / 12}y ${health.ageMonths % 12}m" else "—")
                         HeroStat("Cycles", "${health.cycles}")
@@ -112,7 +111,7 @@ fun BatteryScreen(vm: MainViewModel, nav: Navigator) {
             }
         }
 
-        SecondaryButton("Record a timed backup test", { testing = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Timer)
+        TonalButton("Record a timed backup test", { testing = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Timer)
 
         ListCard(
             title = "Maintenance",
@@ -121,24 +120,24 @@ fun BatteryScreen(vm: MainViewModel, nav: Navigator) {
                     val last = s.maintenanceDone[t.id]
                     val daysSince = last?.let { ((now - it) / DAY_MS).toInt() }
                     val doneRecently = daysSince != null && daysSince < t.intervalDays
-                    Row(
-                        Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { vm.markMaintenance(t.id, !doneRecently) }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(doneRecently, { vm.markMaintenance(t.id, it) }, colors = CheckboxDefaults.colors(checkedColor = PB.Navy))
-                        Column(Modifier.weight(1f)) {
-                            Text(t.name, style = MaterialTheme.typography.titleSmall)
-                            Text("Every ${t.intervalDays} days · ${t.how}", fontSize = 12.sp, color = PB.Muted)
-                        }
-                        when {
-                            daysSince == null -> StatusBadge("Not logged", Tone.Info)
-                            daysSince == 0 -> StatusBadge("Done today", Tone.Good)
-                            daysSince < t.intervalDays - 7 -> StatusBadge("in ${t.intervalDays - daysSince} d", Tone.Good)
-                            daysSince < t.intervalDays -> StatusBadge("due in ${t.intervalDays - daysSince} d", Tone.Warn)
-                            else -> StatusBadge("${daysSince - t.intervalDays} d late", Tone.Bad)
-                        }
-                    }
+                    ListItem(
+                        leadingContent = { Checkbox(doneRecently, onCheckedChange = null) },
+                        headlineContent = { Text(t.name) },
+                        supportingContent = {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Every ${t.intervalDays} days · ${t.how}")
+                                when {
+                                    daysSince == null -> StatusBadge("Not logged", Tone.Info)
+                                    daysSince == 0 -> StatusBadge("Done today", Tone.Good)
+                                    daysSince < t.intervalDays - 7 -> StatusBadge("Next in ${t.intervalDays - daysSince} d", Tone.Good)
+                                    daysSince < t.intervalDays -> StatusBadge("Due in ${t.intervalDays - daysSince} d", Tone.Warn)
+                                    else -> StatusBadge("${daysSince - t.intervalDays} d late", Tone.Bad)
+                                }
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.toggleable(value = doneRecently, role = Role.Checkbox) { vm.markMaintenance(t.id, it) },
+                    )
                 }
             },
         )
@@ -175,10 +174,14 @@ private fun BackupTestDialog(defaultLoad: Int, onDismiss: () -> Unit, onSave: (I
         title = { Text("Timed backup test") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Fully charge the battery, switch off the mains, run a steady known load and note how long until the inverter cuts off.", fontSize = 13.sp)
+                Text("Fully charge the battery, switch off the mains, run a steady known load and note how long until the inverter cuts off.")
                 NumberField("Load during test", watts, { watts = it }, Modifier.fillMaxWidth(), suffix = "W")
                 NumberField("Ran for", minutes, { minutes = it }, Modifier.fillMaxWidth(), suffix = "minutes")
-                if (onClear != null) TextButton(onClick = onClear) { Text("Clear previous test result", color = PB.Outage) }
+                if (onClear != null) {
+                    TextButton(onClick = onClear, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Text("Clear previous test result")
+                    }
+                }
             }
         },
         confirmButton = {
