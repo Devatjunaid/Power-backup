@@ -13,3 +13,4 @@ app/release/
 *.aab
 *.apk
 mapping.txt
+*.zip
