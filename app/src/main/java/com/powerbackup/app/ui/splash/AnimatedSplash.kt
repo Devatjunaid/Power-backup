@@ -75,7 +75,7 @@ fun AnimatedSplash(onFinished: () -> Unit) {
     val ease = FastOutSlowInEasing
 
     Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E3A5F), PB.Navy, PB.NavyDark))),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(PB.palette.BandEnd, PB.palette.BandStart, PB.NavyDark))),
         contentAlignment = Alignment.Center,
     ) {
         // Faint power-grid backdrop

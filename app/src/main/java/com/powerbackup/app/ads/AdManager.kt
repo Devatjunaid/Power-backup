@@ -25,9 +25,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Central place for every AdMob format the app uses.
  *
- * Interstitials: shown when the user opens a main function. [INTERSTITIAL_COOLDOWN_SECONDS] is the
- * minimum gap between two interstitials. It is 0 (no cap) as requested; AdMob policy discourages an
- * interstitial after every action, so raising it to 45-90 s lowers the risk of ad serving limits.
+ * Interstitials: shown when the user opens a tool or feature from a tile or link (see Navigator.open).
+ * They are never shown on bottom-navigation or calculator tab switches, or on the outage start/stop
+ * buttons, because AdMob policy disallows interstitials that interrupt a primary or urgent action.
+ * [INTERSTITIAL_COOLDOWN_SECONDS] is the minimum gap between two interstitials.
  */
 object AdManager {
     const val INTERSTITIAL_COOLDOWN_SECONDS = 60L

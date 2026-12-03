@@ -65,6 +65,7 @@ import com.powerbackup.app.ui.components.StatusBadge
 import com.powerbackup.app.ui.components.ToggleRow
 import com.powerbackup.app.ui.components.Tone
 import com.powerbackup.app.ui.theme.NumberStyle
+import com.powerbackup.app.ui.components.surface
 import com.powerbackup.app.ui.theme.PB
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -121,7 +122,7 @@ fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).background(PB.GoodSoft).border(1.dp, Color(0xFF9BCBA9)))
+                    Box(Modifier.size(10.dp).background(PB.GoodSoft).border(1.dp, PB.Good.copy(alpha = 0.5f)))
                     Text("  Grid expected", fontSize = 12.sp, color = PB.Muted)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -137,7 +138,7 @@ fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
         dayCuts.forEach { c ->
             val short = (c.lengthMinutes - backupMin).toInt()
             Row(
-                Modifier.fillMaxWidth().clip(CardShape).background(PB.Card).border(1.dp, PB.Line, CardShape)
+                Modifier.fillMaxWidth().surface()
                     .padding(start = 14.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -33,6 +33,7 @@ import com.powerbackup.app.ui.components.ScreenColumn
 import com.powerbackup.app.ui.components.ScreenHeader
 import com.powerbackup.app.ui.components.Segmented
 import com.powerbackup.app.ui.components.TipBanner
+import com.powerbackup.app.ui.components.surface
 import com.powerbackup.app.ui.theme.PB
 
 private val COMPARISON = listOf(
@@ -74,7 +75,7 @@ fun GuideScreen(nav: Navigator) {
         when (tab) {
             0 -> {
                 Text("Tubular lead-acid vs lithium (LiFePO4)", style = MaterialTheme.typography.titleSmall)
-                Column(Modifier.fillMaxWidth().clip(CardShape).background(PB.Card).border(1.dp, PB.Line, CardShape)) {
+                Column(Modifier.fillMaxWidth().surface()) {
                     Row(Modifier.fillMaxWidth().background(PB.Navy).padding(12.dp)) {
                         Text("", Modifier.weight(1.1f))
                         Text("Tubular", Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -83,7 +84,7 @@ fun GuideScreen(nav: Navigator) {
                     COMPARISON.forEachIndexed { i, (k, a, b) ->
                         if (i > 0) Hairline()
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            Text(k, Modifier.weight(1.1f), color = Color(0xFF4A515B), fontSize = 13.sp)
+                            Text(k, Modifier.weight(1.1f), color = PB.Muted, fontSize = 13.sp)
                             Text(a, Modifier.weight(1f), fontSize = 13.sp)
                             Text(b, Modifier.weight(1f), fontSize = 13.sp)
                         }
@@ -94,10 +95,10 @@ fun GuideScreen(nav: Navigator) {
             1 -> INVERTER_TOPICS.forEach { (title, body) ->
                 AppCard {
                     Text(title, style = MaterialTheme.typography.titleSmall)
-                    Text(body, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF2E343C))
+                    Text(body, style = MaterialTheme.typography.bodyMedium, color = PB.Ink)
                 }
             }
-            else -> Column(Modifier.fillMaxWidth().clip(CardShape).background(PB.Card).border(1.dp, PB.Line, CardShape)) {
+            else -> Column(Modifier.fillMaxWidth().surface()) {
                 CHECKLIST.forEachIndexed { i, item ->
                     if (i > 0) Hairline()
                     Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

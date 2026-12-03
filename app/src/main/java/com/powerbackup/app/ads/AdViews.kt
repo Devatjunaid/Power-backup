@@ -1,22 +1,28 @@
 package com.powerbackup.app.ads
 
 import android.view.LayoutInflater
+import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
@@ -28,22 +34,35 @@ import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdOptions
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.powerbackup.app.R
+import com.powerbackup.app.ui.theme.PB
 
-/** Anchored adaptive banner. Renders nothing until the SDK is ready. */
+/**
+ * Standard 320 x 50 banner: the smallest AdMob banner size, fixed height, centred. It reserves its
+ * 50 dp only once an ad has loaded, so a missing ad never leaves an empty bar.
+ */
 @Composable
 fun BannerAd(modifier: Modifier = Modifier) {
     if (!AdManager.adsReady) return
-    val widthDp = LocalConfiguration.current.screenWidthDp
     val context = LocalContext.current
-    val adView = remember(widthDp) {
+    var loaded by remember { mutableStateOf(false) }
+    val adView = remember {
         AdView(context).apply {
             adUnitId = context.getString(R.string.ad_unit_banner)
-            setAdSize(AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp))
+            setAdSize(AdSize.BANNER)
+            adListener = object : AdListener() {
+                override fun onAdLoaded() { loaded = true }
+                override fun onAdFailedToLoad(error: LoadAdError) { loaded = false }
+            }
             loadAd(AdManager.request())
         }
     }
     DisposableEffect(adView) { onDispose { adView.destroy() } }
-    AndroidView(factory = { adView }, modifier = modifier.fillMaxWidth().wrapContentHeight())
+    Box(
+        modifier.fillMaxWidth().then(if (loaded) Modifier.height(50.dp) else Modifier.height(0.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        AndroidView(factory = { adView }, modifier = Modifier.width(320.dp).height(50.dp))
+    }
 }
 
 /**
@@ -56,17 +75,25 @@ fun NativeAdCard(modifier: Modifier = Modifier, large: Boolean = false) {
     val context = LocalContext.current
     var nativeAd by remember { mutableStateOf<NativeAd?>(null) }
 
-    LaunchedEffect(Unit) {
+    DisposableEffect(Unit) {
+        // The ad can arrive after the user has left the screen; destroy it instead of leaking it.
+        var disposed = false
         AdLoader.Builder(context, context.getString(R.string.ad_unit_native))
-            .forNativeAd { ad -> nativeAd?.destroy(); nativeAd = ad }
+            .forNativeAd { ad ->
+                if (disposed) ad.destroy() else { nativeAd?.destroy(); nativeAd = ad }
+            }
             .withAdListener(object : AdListener() {
                 override fun onAdFailedToLoad(error: LoadAdError) {}
             })
             .withNativeAdOptions(NativeAdOptions.Builder().build())
             .build()
             .loadAd(AdManager.request())
+        onDispose {
+            disposed = true
+            nativeAd?.destroy()
+            nativeAd = null
+        }
     }
-    DisposableEffect(Unit) { onDispose { nativeAd?.destroy() } }
 
     val ad = nativeAd ?: return
     AndroidView(
@@ -87,7 +114,25 @@ fun NativeAdCard(modifier: Modifier = Modifier, large: Boolean = false) {
     )
 }
 
+/** Restyles the XML ad layout with the current theme tokens so it matches light and dark mode. */
+private fun style(view: NativeAdView) {
+    val density = view.resources.displayMetrics.density
+    (view.getChildAt(0) as? ViewGroup)?.background = GradientDrawable().apply {
+        cornerRadius = 22 * density
+        setColor(PB.Card.toArgb())
+        setStroke((1 * density).toInt(), PB.CardBorder.toArgb())
+    }
+    (view.headlineView as? TextView)?.setTextColor(PB.Ink.toArgb())
+    (view.bodyView as? TextView)?.setTextColor(PB.Muted.toArgb())
+    (view.advertiserView as? TextView)?.setTextColor(PB.Muted.toArgb())
+    (view.callToActionView as? Button)?.background = GradientDrawable().apply {
+        cornerRadius = 14 * density
+        setColor(PB.Navy.toArgb())
+    }
+}
+
 private fun bind(view: NativeAdView, ad: NativeAd) {
+    style(view)
     (view.headlineView as TextView).text = ad.headline
     (view.bodyView as TextView).apply {
         text = ad.body

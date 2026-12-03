@@ -12,10 +12,10 @@ android {
     defaultConfig {
         applicationId = "com.powerbackup.app"
         minSdk = 26
-        // Google Play requires new apps and updates to target API 36.
+        // Google Play requires API 36 or higher; this targets 37.
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     buildTypes {

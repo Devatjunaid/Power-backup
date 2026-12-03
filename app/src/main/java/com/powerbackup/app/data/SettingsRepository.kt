@@ -53,6 +53,13 @@ data class AppSettings(
     val testMinutes: Int = 0,
     val testLoadWatts: Int = 0,
     val maintenanceDone: Map<String, Long> = emptyMap(),
+    /** 0 = follow system, 1 = light, 2 = dark. */
+    val themeMode: Int = 0,
+    /** Ongoing notification with a live timer while an outage is logged. */
+    val outageNotify: Boolean = true,
+    /** Alert shortly before the estimated backup runs out during an outage. */
+    val lowBackupAlert: Boolean = true,
+    val lowBackupMinutes: Int = 15,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -84,6 +91,10 @@ class SettingsRepository(private val context: Context) {
         val testMinutes = intPreferencesKey("test_minutes")
         val testLoad = intPreferencesKey("test_load")
         val maintenance = stringPreferencesKey("maintenance")
+        val themeMode = intPreferencesKey("theme_mode")
+        val outageNotify = booleanPreferencesKey("outage_notify")
+        val lowBackupAlert = booleanPreferencesKey("low_backup_alert")
+        val lowBackupMinutes = intPreferencesKey("low_backup_minutes")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { read(it) }
@@ -117,6 +128,10 @@ class SettingsRepository(private val context: Context) {
             testMinutes = p[K.testMinutes] ?: d.testMinutes,
             testLoadWatts = p[K.testLoad] ?: d.testLoadWatts,
             maintenanceDone = decodeMap(p[K.maintenance]),
+            themeMode = p[K.themeMode] ?: d.themeMode,
+            outageNotify = p[K.outageNotify] ?: d.outageNotify,
+            lowBackupAlert = p[K.lowBackupAlert] ?: d.lowBackupAlert,
+            lowBackupMinutes = p[K.lowBackupMinutes] ?: d.lowBackupMinutes,
         )
     }
 
@@ -152,6 +167,10 @@ class SettingsRepository(private val context: Context) {
             p[K.testMinutes] = n.testMinutes
             p[K.testLoad] = n.testLoadWatts
             p[K.maintenance] = encodeMap(n.maintenanceDone)
+            p[K.themeMode] = n.themeMode
+            p[K.outageNotify] = n.outageNotify
+            p[K.lowBackupAlert] = n.lowBackupAlert
+            p[K.lowBackupMinutes] = n.lowBackupMinutes
         }
     }
 

@@ -19,6 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -60,10 +62,12 @@ import com.powerbackup.app.ui.components.Pill
 import com.powerbackup.app.ui.components.Pills
 import com.powerbackup.app.ui.components.PrimaryButton
 import com.powerbackup.app.ui.components.ScreenColumn
+import com.powerbackup.app.ui.components.ToolTile
 import com.powerbackup.app.ui.components.ScreenHeader
 import com.powerbackup.app.ui.components.SecondaryButton
 import com.powerbackup.app.ui.components.SectionTitle
 import com.powerbackup.app.ui.theme.NumberStyle
+import com.powerbackup.app.ui.components.surface
 import com.powerbackup.app.ui.theme.PB
 
 @Composable
@@ -106,7 +110,7 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
         }
 
         SectionTitle("Your appliances") { Text("Switch = runs on backup", fontSize = 12.sp, color = PB.Muted) }
-        Column(Modifier.fillMaxWidth().clip(CardShape).background(PB.Card).border(1.dp, PB.Line, CardShape)) {
+        Column(Modifier.fillMaxWidth().surface()) {
             if (appliances.isEmpty()) {
                 Text("No appliances yet. Add what you run during an outage.", color = PB.Muted, modifier = Modifier.padding(16.dp))
             }
@@ -127,7 +131,7 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
                     Switch(
                         checked = a.onBackup,
                         onCheckedChange = { vm.updateAppliance(a.copy(onBackup = it)) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = PB.Navy),
+                        colors = SwitchDefaults.colors(checkedTrackColor = PB.Navy, checkedThumbColor = Color.White, uncheckedTrackColor = PB.Track, uncheckedBorderColor = PB.Line, uncheckedThumbColor = PB.Faint),
                     )
                 }
             }
@@ -135,6 +139,10 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SecondaryButton("Add appliance", { adding = true }, Modifier.weight(1f), icon = Icons.Outlined.Add)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ToolTile(Icons.Outlined.Bolt, "What can I run?", "Plan an outage", Modifier.weight(1f), tint = PB.OutageInk, badge = PB.OutageSoft) { nav.open(Routes.PLANNER) }
+            ToolTile(Icons.AutoMirrored.Outlined.ReceiptLong, "Energy & bill", "${Fmt.int(load.dailyWh / 1000 * 30)} units / month", Modifier.weight(1f), tint = PB.GoodInk, badge = PB.GoodSoft) { nav.open(Routes.ENERGY) }
         }
         NativeAdCard()
         PrimaryButton("Size my inverter & battery", { nav.open(Routes.SIZING) }, Modifier.fillMaxWidth(), amber = true, icon = Icons.AutoMirrored.Filled.ArrowForward)

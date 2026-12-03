@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    AdMob IDs. These are Google's official TEST IDs - they always serve test ads.
-    Before publishing, replace every value with your own IDs from https://apps.admob.com
-    Never click your own live ads.
+    LIVE AdMob IDs for this app. Never click your own ads: register your phone as a test device in
+    AdMob (Settings > Test devices) before running debug builds, or swap in Google's test IDs.
 -->
 <resources>
     <string name="admob_app_id" translatable="false">ca-app-pub-1948347222012540~9143476319</string>

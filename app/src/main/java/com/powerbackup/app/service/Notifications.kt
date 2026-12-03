@@ -16,13 +16,26 @@ import com.powerbackup.app.R
 
 object Notifications {
     const val CHANNEL_REMINDERS = "reminders"
+    const val CHANNEL_OUTAGE = "outage_timer"
+    const val CHANNEL_ALERTS = "backup_alerts"
 
+    const val ID_OUTAGE = 1
+    const val ID_LOW_BACKUP = 2
     const val ID_REMINDER = 3
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_REMINDERS, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_DEFAULT)
+        nm.createNotificationChannels(
+            listOf(
+                NotificationChannel(CHANNEL_REMINDERS, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_OUTAGE, context.getString(R.string.channel_outage), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = context.getString(R.string.channel_outage_desc)
+                    setShowBadge(false)
+                },
+                NotificationChannel(CHANNEL_ALERTS, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.channel_alerts_desc)
+                },
+            )
         )
     }
 
@@ -45,10 +58,18 @@ object Notifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
+            .setPriority(if (channel == CHANNEL_ALERTS) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .build()
+        notify(context, id, n)
+    }
+
+    fun notify(context: Context, id: Int, n: android.app.Notification) {
+        if (!canPost(context)) return
         try {
             NotificationManagerCompat.from(context).notify(id, n)
         } catch (_: SecurityException) {
         }
     }
+
+    fun cancel(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(id)
 }

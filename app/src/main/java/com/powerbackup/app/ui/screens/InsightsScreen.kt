@@ -107,11 +107,11 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
                     val gap = if (n > 40) 1.dp.toPx() else 4.dp.toPx()
                     val bw = (size.width - gap * (n - 1)) / n
                     drawLine(PB.LineSoft, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1f)
-                    drawLine(Color(0xFFC4C8C0), Offset(0f, size.height), Offset(size.width, size.height), 1.5f)
+                    drawLine(PB.Line, Offset(0f, size.height), Offset(size.width, size.height), 1.5f)
                     days.forEachIndexed { i, (_, h) ->
                         val bh = (h / maxH * size.height).toFloat()
                         if (bh > 0) drawRoundRect(
-                            if (worst != null && h == worst.second && h > 0) Color(0xFFE46A2E) else PB.Navy,
+                            if (worst != null && h == worst.second && h > 0) PB.ChartHot else PB.Navy,
                             topLeft = Offset(i * (bw + gap), size.height - bh),
                             size = Size(bw, bh),
                             cornerRadius = CornerRadius(minOf(3.dp.toPx(), bw / 2)),
@@ -132,7 +132,7 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
                 freq.forEach { f ->
                     Box(
                         Modifier.weight(1f).height(28.dp).clip(RoundedCornerShape(3.dp))
-                            .background(if (f == 0) PB.LineSoft else lerp(Color(0xFFC9D3E0), PB.Navy, f / maxF.toFloat()))
+                            .background(if (f == 0) PB.LineSoft else lerp(PB.Info, PB.Chart, f / maxF.toFloat()))
                     )
                 }
             }
@@ -157,11 +157,11 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
             Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (st.count == 0) Box(Modifier.weight(1f).height(12.dp).background(PB.LineSoft))
                 if (st.covered > 0) Box(Modifier.weight(st.covered.toFloat()).height(12.dp).background(PB.Good))
-                if (st.count - st.covered > 0) Box(Modifier.weight((st.count - st.covered).toFloat()).height(12.dp).background(Color(0xFFE46A2E)))
+                if (st.count - st.covered > 0) Box(Modifier.weight((st.count - st.covered).toFloat()).height(12.dp).background(PB.ChartHot))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Legend(PB.Good, "Fully covered")
-                Legend(Color(0xFFE46A2E), "Ran out · ${Fmt.millis(st.uncoveredMs)}")
+                Legend(PB.ChartHot, "Ran out · ${Fmt.millis(st.uncoveredMs)}")
             }
             if (st.count > st.covered && load.backupWatts > 0) {
                 val ah = PowerCalc.batteryToCover(s, load.backupWatts, st.longestMs / 3_600_000.0)
@@ -206,6 +206,6 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
 private fun Legend(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(color))
-        Text(label, fontSize = 12.sp, color = Color(0xFF4A515B), fontWeight = FontWeight.Normal)
+        Text(label, fontSize = 12.sp, color = PB.Muted, fontWeight = FontWeight.Normal)
     }
 }

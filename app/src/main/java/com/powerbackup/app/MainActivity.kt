@@ -9,17 +9,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.powerbackup.app.ads.AdManager
 import com.powerbackup.app.ui.AppRoot
-import com.powerbackup.app.ui.theme.PowerBackupTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Bars start dark over the navy splash; AppRoot switches them to match the chosen theme.
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         AdManager.gatherConsentAndStart(this)
-        setContent { PowerBackupTheme { AppRoot() } }
+        setContent { AppRoot() }
     }
 }

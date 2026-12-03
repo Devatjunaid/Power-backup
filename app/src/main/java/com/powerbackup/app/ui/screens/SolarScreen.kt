@@ -91,7 +91,7 @@ fun SolarScreen(vm: MainViewModel, nav: Navigator) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
                     .background(if (sel) PB.Navy else PB.Card)
-                    .border(1.dp, if (sel) PB.Navy else Color(0xFFD5D8D1), RoundedCornerShape(12.dp))
+                    .border(1.dp, if (sel) PB.Navy else PB.Line, RoundedCornerShape(12.dp))
                     .clickable(role = Role.RadioButton) { goalIdx = i }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

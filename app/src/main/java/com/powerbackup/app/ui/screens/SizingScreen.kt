@@ -110,6 +110,14 @@ fun SizingScreen(vm: MainViewModel, nav: Navigator) {
             }
         }
 
+        if (r.minVa > PowerCalc.INVERTER_SIZES.last()) {
+            Banner(
+                "This load needs ${Fmt.int(r.minVa)} VA, more than the largest single inverter listed (${Fmt.int(PowerCalc.INVERTER_SIZES.last())} VA). " +
+                    "Split the load across inverters or use a three-phase system, and have an installer size it.",
+                Tone.Bad,
+            )
+        }
+
         Banner(
             "Your current battery gives about ${Fmt.hours(currentH)} at this load. " +
                 if (gapWh > 0) "To reach ${hours.toInt()} h you need roughly ${Fmt.int(gapWh)} Wh more storage." else "That already meets your ${hours.toInt()} h target.",

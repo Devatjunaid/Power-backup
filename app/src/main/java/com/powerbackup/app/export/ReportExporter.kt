@@ -51,7 +51,33 @@ object ReportExporter {
         private fun ensure(space: Float) { if (y + space > pageH - 48) newPage() }
 
         fun heading(text: String) { ensure(30f); y += 6; page!!.canvas.drawText(text, margin, y, headPaint); y += 18 }
-        fun line(text: String, muted: Boolean = false) { ensure(16f); page!!.canvas.drawText(text, margin, y, if (muted) mutedPaint else bodyPaint); y += 16 }
+        /** Draws [text], wrapping on word boundaries so long notes never run off the page. */
+        fun line(text: String, muted: Boolean = false) {
+            val paint = if (muted) mutedPaint else bodyPaint
+            wrap(text, paint, pageW - 2 * margin).forEach { part ->
+                ensure(16f)
+                page!!.canvas.drawText(part, margin, y, paint)
+                y += 16
+            }
+        }
+
+        private fun wrap(text: String, paint: Paint, maxWidth: Float): List<String> {
+            if (paint.measureText(text) <= maxWidth) return listOf(text)
+            val indent = text.takeWhile { it == ' ' }
+            val out = mutableListOf<String>()
+            var cur = StringBuilder()
+            for (word in text.trim().split(' ')) {
+                val candidate = if (cur.isEmpty()) indent + word else "$cur $word"
+                if (paint.measureText(candidate) <= maxWidth || cur.isEmpty()) {
+                    cur = StringBuilder(candidate)
+                } else {
+                    out += cur.toString()
+                    cur = StringBuilder(indent + word)
+                }
+            }
+            if (cur.isNotEmpty()) out += cur.toString()
+            return out
+        }
         fun row(cols: List<String>, widths: List<Float>, bold: Boolean = false) {
             ensure(16f)
             var x = margin
@@ -95,7 +121,7 @@ object ReportExporter {
         if (closed.isNotEmpty()) {
             w.line("Average outage: ${Fmt.millis(total / closed.size)}")
             w.line("Longest outage: ${Fmt.millis(closed.maxOf { it.durationMillis() })}")
-            w.line("Period: ${Fmt.full(closed.first().startMillis)} to ${Fmt.full(closed.last().endMillis!!)}")
+            w.line("Period: ${Fmt.full(closed.first().startMillis)} to ${Fmt.full(closed.maxOf { it.endMillis!! })}")
         }
         w.line("Home backup: ${settings.inverterVa} VA inverter, ${settings.batteryCount} × ${settings.batteryAh} Ah ${settings.batteryType.label} (~${Fmt.hours(backupHours)} at typical load)", muted = true)
         w.heading("Outage log")

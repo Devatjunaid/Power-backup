@@ -2,7 +2,7 @@
 
 Native Android app (Kotlin + Jetpack Compose, Material 3, Room, DataStore, AdMob).
 
-## Screens (12 + splash + exit popup)
+## Screens (14 + splash + exit popup)
 
 | # | Screen | What it does |
 |---|--------|--------------|
@@ -18,15 +18,29 @@ Native Android app (Kotlin + Jetpack Compose, Material 3, Room, DataStore, AdMob
 | 9 | Schedule | Weekly load-shedding slots, coverage check per slot, reminders before each cut |
 | 10 | Battery health | Health estimate (age + logged cycles, or a timed backup test), maintenance checklist |
 | 11 | Buying guide | Tubular vs LiFePO4, inverter vs UPS, pure vs modified sine, buying checklist |
-| 12 | More / Settings | Schedule reminders, calculation defaults, CSV export, clear log, consent, rate, privacy |
+| 12 | More / Settings | Appearance (system/light/dark), notifications, calculation defaults, backup & restore, CSV export, clear log, consent, rate, privacy |
+| 13 | What can I run? | Tick appliances, set the hours you need, see runtime live (uses remaining energy during an outage), overload check, "switch off X" suggestion, save as backup loads |
+| 14 | Energy & bill | Monthly units and cost per appliance, share of bill, what-if hours slider, savings tips, solar offset |
+
+## Outage companion
+
+Starting an outage posts an ongoing notification with a live timer and a **Power is back** button,
+and schedules a high-priority alert shortly before the estimated backup runs out (default 15 min,
+configurable). Both are cleared when the outage ends and re-armed after reboot, app update or a clock change.
+
+## Backup & restore
+
+More → Data → *Back up all data* saves appliances, outage log, schedule and settings as one JSON file
+(via the system file picker, so it can go to Google Drive). *Restore from backup* replaces everything
+in one transaction; a bad file changes nothing.
 
 ## Ads (AdMob)
 
 | Format | Where |
 |--------|-------|
 | Adaptive banner | Bottom of every screen, above the navigation bar |
-| Interstitial | Every main function: bottom-nav tabs, calculator tabs, tool tiles, feature links, stopping an outage |
-| Native | Free space on every screen (12) and in the exit popup |
+| Interstitial | Opening a tool or feature from a tile or link (60 s cooldown). Never on bottom-nav or calculator tab switches, or the outage start/stop buttons |
+| Native | Free space on every screen and in the exit popup (restyled to match light/dark theme) |
 | Rewarded | Outage report PDF, outage CSV export (Insights and Settings), inverter & battery plan PDF |
 | Consent | Google UMP consent form (GDPR / US states) before any ad request |
 
@@ -34,12 +48,10 @@ All ad code is in `app/src/main/java/com/powerbackup/app/ads/`.
 
 ### Before publishing
 
-1. **Replace the test IDs** in `app/src/main/res/values/ads.xml` with your own AdMob app ID and ad-unit IDs.
-   The project ships with Google's official test IDs so you can run it safely.
-2. **Interstitial frequency:** `AdManager.INTERSTITIAL_COOLDOWN_SECONDS` is `0` (no cap), as requested.
-   AdMob's policy discourages an interstitial after every user action and can limit ad serving for it;
-   a value of 45–90 is the usual safe range. It is a one-line change.
-3. Set `PRIVACY_POLICY_URL` in `ui/screens/SettingsScreen.kt` to your hosted privacy policy (required for apps with ads).
+1. `app/src/main/res/values/ads.xml` holds your **live** AdMob IDs. Register your phone as a test device in AdMob
+   before running debug builds, and never click your own ads.
+2. **Interstitial frequency:** `AdManager.INTERSTITIAL_COOLDOWN_SECONDS` is `60`.
+3. `PRIVACY_POLICY_URL` in `ui/screens/SettingsScreen.kt` points at your hosted privacy policy.
 4. In Play Console, complete the Data safety form (AdMob collects device identifiers).
 5. Create a signing key and build: **Build → Generate Signed App Bundle**.
 
@@ -47,7 +59,7 @@ All ad code is in `app/src/main/java/com/powerbackup/app/ads/`.
 
 Open the folder in Android Studio (Quail 2026.1 or newer), let Gradle sync, then Run.
 Requirements: JDK 17+ (21 recommended), Android SDK Platform 37 installed. Uses AGP 9.4.0 (built-in Kotlin),
-Kotlin 2.3.20, KSP 2.3.6, Gradle 9.6.0. Targets API 36 as Google Play requires.
+Kotlin 2.3.20, KSP 2.3.6, Gradle 9.6.0. compileSdk and targetSdk are 37.
 
 ```
 ./gradlew assembleDebug        # debug APK

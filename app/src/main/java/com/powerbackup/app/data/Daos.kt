@@ -26,6 +26,12 @@ interface ApplianceDao {
 
     @Delete
     suspend fun delete(appliance: Appliance)
+
+    @Query("SELECT * FROM appliances ORDER BY id")
+    suspend fun getAll(): List<Appliance>
+
+    @Query("DELETE FROM appliances")
+    suspend fun clear()
 }
 
 @Dao
@@ -50,6 +56,9 @@ interface OutageDao {
 
     @Query("DELETE FROM outages")
     suspend fun clear()
+
+    @Insert
+    suspend fun insertAll(outages: List<Outage>)
 }
 
 @Dao
@@ -65,4 +74,10 @@ interface ScheduleDao {
 
     @Delete
     suspend fun delete(cut: ScheduledCut)
+
+    @Insert
+    suspend fun insertAll(cuts: List<ScheduledCut>)
+
+    @Query("DELETE FROM scheduled_cuts")
+    suspend fun clear()
 }

@@ -2,6 +2,20 @@ package com.powerbackup.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.outlined.BatteryAlert
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +45,12 @@ import com.powerbackup.app.export.ReportExporter
 import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.Routes
+import com.powerbackup.app.ui.components.ConfirmDialog
 import com.powerbackup.app.ui.components.ListCard
+import com.powerbackup.app.ui.components.Segmented
+import com.powerbackup.app.ui.components.ToolTile
+import com.powerbackup.app.ui.theme.PB
+import com.powerbackup.app.ui.theme.ThemeMode
 import com.powerbackup.app.ui.components.NumberField
 import com.powerbackup.app.ui.components.RewardGateDialog
 import com.powerbackup.app.ui.components.ScreenColumn
@@ -61,22 +80,43 @@ fun SettingsScreen(vm: MainViewModel, nav: Navigator) {
     var confirmClear by remember { mutableStateOf(false) }
     var exportGate by remember { mutableStateOf(false) }
     val askForNotifications = rememberNotificationPermission { granted -> vm.setNotifications(granted) }
+    val askForOutageNotify = rememberNotificationPermission { granted -> vm.updateSettings { it.copy(outageNotify = granted) } }
+    val askForLowBackup = rememberNotificationPermission { granted -> vm.updateSettings { it.copy(lowBackupAlert = granted) } }
+    var confirmRestore by remember { mutableStateOf<android.net.Uri?>(null) }
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { vm.exportBackup(it) }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        confirmRestore = uri
+    }
 
     ScreenColumn {
         ScreenHeader("More")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ToolTile(Icons.Outlined.Tune, "My system", "${s.inverterVa} VA · ${s.batteryAh} Ah", Modifier.weight(1f)) { nav.open(Routes.SETUP) }
-            ToolTile(Icons.Outlined.BatteryChargingFull, "Battery health", "Care & tests", Modifier.weight(1f)) { nav.open(Routes.BATTERY) }
+            ToolTile(Icons.Outlined.BatteryChargingFull, "Battery health", "Care & tests", Modifier.weight(1f), tint = PB.GoodInk, badge = PB.GoodSoft) { nav.open(Routes.BATTERY) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ToolTile(Icons.Outlined.CalendarMonth, "Schedule", "Cuts & reminders", Modifier.weight(1f)) { nav.open(Routes.SCHEDULE) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ToolTile(Icons.Outlined.CalendarMonth, "Schedule", "Cuts & reminders", Modifier.weight(1f), tint = PB.AmberInk, badge = PB.AmberSoft) { nav.open(Routes.SCHEDULE) }
             ToolTile(Icons.AutoMirrored.Outlined.MenuBook, "Buying guide", "Batteries, inverters", Modifier.weight(1f)) { nav.open(Routes.GUIDE) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ToolTile(Icons.Outlined.Bolt, "What can I run?", "Outage load planner", Modifier.weight(1f), tint = PB.OutageInk, badge = PB.OutageSoft) { nav.open(Routes.PLANNER) }
+            ToolTile(Icons.AutoMirrored.Outlined.ReceiptLong, "Energy & bill", "Units and cost", Modifier.weight(1f), tint = PB.GoodInk, badge = PB.GoodSoft) { nav.open(Routes.ENERGY) }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("APPEARANCE", style = MaterialTheme.typography.labelSmall, color = PB.Muted, modifier = Modifier.padding(start = 6.dp))
+            Segmented(ThemeMode.labels, s.themeMode, { vm.setThemeMode(it) })
         }
 
         ListCard(
             title = "Notifications",
             rows = listOf<@Composable () -> Unit>(
-                { ToggleRow("Schedule reminders", "Notify before each load-shedding cut", s.notifications) { on -> if (on) askForNotifications() else vm.setNotifications(false) } },
+                { ToggleRow("Schedule reminders", "Notify ${s.reminderMinutes} min before each load-shedding cut", s.notifications, Icons.Outlined.CalendarMonth) { on -> if (on) askForNotifications() else vm.setNotifications(false) } },
+                { ToggleRow("Outage timer", "Live timer with a Power is back button", s.outageNotify, Icons.Outlined.Timer) { on -> if (on) askForOutageNotify() else vm.updateSettings { it.copy(outageNotify = false) } } },
+                { ToggleRow("Low backup alert", "Warn ${s.lowBackupMinutes} min before backup runs out", s.lowBackupAlert, Icons.Outlined.BatteryAlert) { on -> if (on) askForLowBackup() else vm.updateSettings { it.copy(lowBackupAlert = false) } } },
+                { ValueRow("Alert timing", "Minutes before backup ends", "${s.lowBackupMinutes} min", Icons.Outlined.Schedule) { edit = NumberEdit("Low backup alert", s.lowBackupMinutes.toDouble(), "min", false) { a, v -> a.copy(lowBackupMinutes = v.toInt().coerceIn(5, 60)) } } },
             ),
         )
 
@@ -96,8 +136,10 @@ fun SettingsScreen(vm: MainViewModel, nav: Navigator) {
         ListCard(
             title = "Data",
             rows = listOf<@Composable () -> Unit>(
-                { ValueRow("Export outage log", "CSV for Excel / Sheets", "${outages.size}") { exportGate = true } },
-                { ValueRow("Clear outage log", "Deletes every logged outage", "") { confirmClear = true } },
+                { ValueRow("Back up all data", "Save a file to Drive or your phone", "", Icons.Outlined.CloudUpload) { backupLauncher.launch("powerbackup-${java.time.LocalDate.now()}.json") } },
+                { ValueRow("Restore from backup", "Replace data with a backup file", "", Icons.Outlined.Restore) { restoreLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } },
+                { ValueRow("Export outage log", "CSV for Excel / Sheets", "${outages.size}", Icons.Outlined.TableChart) { exportGate = true } },
+                { ValueRow("Clear outage log", "Deletes every logged outage", "", Icons.Outlined.DeleteOutline) { confirmClear = true } },
             ),
         )
 
@@ -120,6 +162,17 @@ fun SettingsScreen(vm: MainViewModel, nav: Navigator) {
             text = { NumberField(e.title, value, { value = it }, Modifier.fillMaxWidth(), suffix = e.suffix, decimals = e.decimals) },
             confirmButton = { TextButton(onClick = { vm.updateSettings { e.apply(it, value) }; edit = null }) { Text("Save") } },
             dismissButton = { TextButton(onClick = { edit = null }) { Text("Cancel") } },
+        )
+    }
+
+    confirmRestore?.let { uri ->
+        ConfirmDialog(
+            title = "Restore this backup?",
+            text = "Your current appliances, outage log, schedule and settings will be replaced by the ones in the file.",
+            confirm = "Restore",
+            onConfirm = { vm.restoreBackup(uri); confirmRestore = null },
+            onDismiss = { confirmRestore = null },
+            destructive = true,
         )
     }
 

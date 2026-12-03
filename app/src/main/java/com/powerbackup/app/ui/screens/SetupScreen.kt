@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.powerbackup.app.ads.NativeAdCard
 import com.powerbackup.app.data.BatteryType
 import com.powerbackup.app.ui.MainViewModel
+import com.powerbackup.app.ui.components.AppCard
 import com.powerbackup.app.ui.components.Banner
 import com.powerbackup.app.ui.components.NumberField
 import com.powerbackup.app.ui.components.Pills
@@ -50,12 +51,14 @@ fun SetupScreen(vm: MainViewModel, onboarding: Boolean, onDone: () -> Unit, onBa
             subtitle = if (onboarding) "Welcome — step 1 of 1" else "My system",
             onBack = onBack,
         )
-        Text(
-            "We use this to estimate backup time and check every outage against it. Planning a new system? Choose “Not yet” and the calculators will size one for you.",
-            style = MaterialTheme.typography.bodyMedium, color = PB.Muted,
-        )
-        Text("Do you have an inverter or UPS?", style = MaterialTheme.typography.titleSmall)
-        Segmented(listOf("Yes, I have one", "Not yet"), if (hasInverter) 0 else 1, { hasInverter = it == 0 })
+        AppCard {
+            Text("Do you have an inverter or UPS?", style = MaterialTheme.typography.titleMedium, color = PB.Ink)
+            Segmented(listOf("Yes, I have one", "Not yet"), if (hasInverter) 0 else 1, { hasInverter = it == 0 })
+            Text(
+                "We use this to estimate backup time and check every outage against it. Planning a new system? Choose “Not yet” and the calculators will size one for you.",
+                style = MaterialTheme.typography.bodySmall, color = PB.Muted,
+            )
+        }
 
         if (hasInverter) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

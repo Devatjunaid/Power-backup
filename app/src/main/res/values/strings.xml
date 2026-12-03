@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">PowerBackup</string>
     <string name="channel_reminders">Load-shedding reminders</string>
+    <string name="channel_outage">Outage timer</string>
+    <string name="channel_outage_desc">Live timer while an outage is being logged, with a Power is back button</string>
+    <string name="channel_alerts">Low backup alerts</string>
+    <string name="channel_alerts_desc">Warns shortly before your estimated backup runs out</string>
 </resources>
