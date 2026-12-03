@@ -10,19 +10,43 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.annotation.StringRes
+import com.powerbackup.app.R
+import com.powerbackup.app.domain.Region
+import com.powerbackup.app.domain.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-enum class BatteryType(val label: String, val defaultDod: Int, val cellVoltage: Double, val ratedCycles: Int, val lifeYears: Int, val needsWater: Boolean) {
-    TUBULAR("Tubular lead-acid", 80, 12.0, 1200, 5, true),
-    FLAT_PLATE("Flat plate", 50, 12.0, 500, 3, true),
-    SMF("SMF / AGM / Gel", 50, 12.0, 600, 4, false),
-    LIFEPO4("Lithium (LiFePO4)", 90, 12.8, 3500, 10, false);
+enum class BatteryType(@StringRes val label: Int, val defaultDod: Int, val cellVoltage: Double, val ratedCycles: Int, val lifeYears: Int, val needsWater: Boolean) {
+    TUBULAR(R.string.battery_tubular, 80, 12.0, 1200, 5, true),
+    FLAT_PLATE(R.string.battery_flat_plate, 50, 12.0, 500, 3, true),
+    SMF(R.string.battery_agm, 50, 12.0, 600, 4, false),
+    LIFEPO4(R.string.battery_lifepo4, 90, 12.8, 3500, 10, false);
 
     val isLithium: Boolean get() = this == LIFEPO4
+}
+
+/** What the household uses for backup power. */
+enum class SystemKind(@StringRes val label: Int) {
+    INVERTER(R.string.kind_inverter),
+    POWER_STATION(R.string.kind_power_station),
+    HOME_BATTERY(R.string.kind_home_battery),
+    GENERATOR(R.string.kind_generator);
+
+    val usesBattery: Boolean get() = this != GENERATOR
+}
+
+/**
+ * Generator fuels. [litersPerKwh] is the fuel burnt per kWh at full load, used when the user
+ * has not entered the figure from the spec sheet.
+ */
+enum class FuelType(@StringRes val label: Int, val litersPerKwh: Double) {
+    PETROL(R.string.fuel_petrol, 0.75),
+    DIESEL(R.string.fuel_diesel, 0.38),
+    PROPANE(R.string.fuel_propane, 0.85),
 }
 
 data class AppSettings(
@@ -39,12 +63,12 @@ data class AppSettings(
     val inverterEfficiency: Int = 85,
     val powerFactor: Double = 0.8,
     val headroomPercent: Int = 25,
-    val gridVoltage: Int = 230,
+    val gridVoltage: Int = Region.guess().volts,
     val chargerAmps: Int = 15,
-    val peakSunHours: Double = 5.0,
+    val peakSunHours: Double = Region.guess().sunHours,
     val panelWatts: Int = 550,
     val tariff: Double = 0.0,
-    val currency: String = "Rs",
+    val currency: String = Region.guess().currency,
     val autoDetect: Boolean = false,
     val notifications: Boolean = true,
     val reminderMinutes: Int = 15,
@@ -61,6 +85,39 @@ data class AppSettings(
     val outageAlerts: Boolean = true,
     /** Warn this many minutes before the backup is estimated to run out (0 = off). */
     val runOutWarnMinutes: Int = 15,
+    val region: Region = Region.guess(),
+    /** False until the user has confirmed a region, so the guess can still be replaced. */
+    val regionChosen: Boolean = false,
+    val units: UnitSystem = Region.guess().units,
+    val systemKind: SystemKind = SystemKind.INVERTER,
+    /** Power station capacity, or the usable capacity of a home battery, in Wh. */
+    val storageWh: Int = 2000,
+    /** Continuous AC output of a power station or home battery. */
+    val outputW: Int = 2000,
+    val surgeW: Int = 4000,
+    /** AC charging input of a power station or home battery. */
+    val acChargeW: Int = 800,
+    val genRatedW: Int = 3500,
+    val genSurgeW: Int = 4000,
+    val genFuel: FuelType = FuelType.PETROL,
+    val genTankLiters: Double = 15.0,
+    /** Fuel use at full load from the spec sheet, litres per hour. 0 = estimate from the fuel type. */
+    val genFullLoadLph: Double = 0.0,
+    /** Fuel price per litre (shown per gallon in US units). */
+    val fuelPrice: Double = 0.0,
+    val touEnabled: Boolean = false,
+    val peakTariff: Double = 0.0,
+    val offPeakTariff: Double = 0.0,
+    /** Share of daily use that falls in peak hours. */
+    val peakSharePercent: Int = 40,
+    /** Battery kept back for outages when shifting use to off-peak hours. */
+    val reservePercent: Int = 30,
+    val solarCost: Double = 0.0,
+    val batterySystemCost: Double = 0.0,
+    val generatorCost: Double = 0.0,
+    /** Ticked items on the outage preparation checklist, with the time they were ticked. */
+    val prepDone: Map<String, Long> = emptyMap(),
+    val medicalMarginPercent: Int = 20,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -96,6 +153,30 @@ class SettingsRepository(private val context: Context) {
         val dynamicColor = booleanPreferencesKey("dynamic_color")
         val outageAlerts = booleanPreferencesKey("outage_alerts")
         val runOutWarn = intPreferencesKey("run_out_warn")
+        val region = stringPreferencesKey("region")
+        val regionChosen = booleanPreferencesKey("region_chosen")
+        val units = stringPreferencesKey("units")
+        val systemKind = stringPreferencesKey("system_kind")
+        val storageWh = intPreferencesKey("storage_wh")
+        val outputW = intPreferencesKey("output_w")
+        val surgeW = intPreferencesKey("surge_w")
+        val acChargeW = intPreferencesKey("ac_charge_w")
+        val genRatedW = intPreferencesKey("gen_rated_w")
+        val genSurgeW = intPreferencesKey("gen_surge_w")
+        val genFuel = stringPreferencesKey("gen_fuel")
+        val genTank = doublePreferencesKey("gen_tank_l")
+        val genLph = doublePreferencesKey("gen_full_lph")
+        val fuelPrice = doublePreferencesKey("fuel_price")
+        val touEnabled = booleanPreferencesKey("tou_enabled")
+        val peakTariff = doublePreferencesKey("peak_tariff")
+        val offPeakTariff = doublePreferencesKey("off_peak_tariff")
+        val peakShare = intPreferencesKey("peak_share")
+        val reserve = intPreferencesKey("reserve")
+        val solarCost = doublePreferencesKey("solar_cost")
+        val batteryCost = doublePreferencesKey("battery_cost")
+        val generatorCost = doublePreferencesKey("generator_cost")
+        val prepDone = stringPreferencesKey("prep_done")
+        val medicalMargin = intPreferencesKey("medical_margin")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { read(it) }
@@ -133,6 +214,30 @@ class SettingsRepository(private val context: Context) {
             dynamicColor = p[K.dynamicColor] ?: d.dynamicColor,
             outageAlerts = p[K.outageAlerts] ?: d.outageAlerts,
             runOutWarnMinutes = p[K.runOutWarn] ?: d.runOutWarnMinutes,
+            region = Region.fromName(p[K.region]) ?: d.region,
+            regionChosen = p[K.regionChosen] ?: d.regionChosen,
+            units = p[K.units]?.let { runCatching { UnitSystem.valueOf(it) }.getOrNull() } ?: (Region.fromName(p[K.region])?.units ?: d.units),
+            systemKind = p[K.systemKind]?.let { runCatching { SystemKind.valueOf(it) }.getOrNull() } ?: d.systemKind,
+            storageWh = p[K.storageWh] ?: d.storageWh,
+            outputW = p[K.outputW] ?: d.outputW,
+            surgeW = p[K.surgeW] ?: d.surgeW,
+            acChargeW = p[K.acChargeW] ?: d.acChargeW,
+            genRatedW = p[K.genRatedW] ?: d.genRatedW,
+            genSurgeW = p[K.genSurgeW] ?: d.genSurgeW,
+            genFuel = p[K.genFuel]?.let { runCatching { FuelType.valueOf(it) }.getOrNull() } ?: d.genFuel,
+            genTankLiters = p[K.genTank] ?: d.genTankLiters,
+            genFullLoadLph = p[K.genLph] ?: d.genFullLoadLph,
+            fuelPrice = p[K.fuelPrice] ?: d.fuelPrice,
+            touEnabled = p[K.touEnabled] ?: d.touEnabled,
+            peakTariff = p[K.peakTariff] ?: d.peakTariff,
+            offPeakTariff = p[K.offPeakTariff] ?: d.offPeakTariff,
+            peakSharePercent = p[K.peakShare] ?: d.peakSharePercent,
+            reservePercent = p[K.reserve] ?: d.reservePercent,
+            solarCost = p[K.solarCost] ?: d.solarCost,
+            batterySystemCost = p[K.batteryCost] ?: d.batterySystemCost,
+            generatorCost = p[K.generatorCost] ?: d.generatorCost,
+            prepDone = decodeMap(p[K.prepDone]),
+            medicalMarginPercent = p[K.medicalMargin] ?: d.medicalMarginPercent,
         )
     }
 
@@ -172,6 +277,30 @@ class SettingsRepository(private val context: Context) {
             p[K.dynamicColor] = n.dynamicColor
             p[K.outageAlerts] = n.outageAlerts
             p[K.runOutWarn] = n.runOutWarnMinutes
+            p[K.region] = n.region.name
+            p[K.regionChosen] = n.regionChosen
+            p[K.units] = n.units.name
+            p[K.systemKind] = n.systemKind.name
+            p[K.storageWh] = n.storageWh
+            p[K.outputW] = n.outputW
+            p[K.surgeW] = n.surgeW
+            p[K.acChargeW] = n.acChargeW
+            p[K.genRatedW] = n.genRatedW
+            p[K.genSurgeW] = n.genSurgeW
+            p[K.genFuel] = n.genFuel.name
+            p[K.genTank] = n.genTankLiters
+            p[K.genLph] = n.genFullLoadLph
+            p[K.fuelPrice] = n.fuelPrice
+            p[K.touEnabled] = n.touEnabled
+            p[K.peakTariff] = n.peakTariff
+            p[K.offPeakTariff] = n.offPeakTariff
+            p[K.peakShare] = n.peakSharePercent
+            p[K.reserve] = n.reservePercent
+            p[K.solarCost] = n.solarCost
+            p[K.batteryCost] = n.batterySystemCost
+            p[K.generatorCost] = n.generatorCost
+            p[K.prepDone] = encodeMap(n.prepDone)
+            p[K.medicalMargin] = n.medicalMarginPercent
         }
     }
 

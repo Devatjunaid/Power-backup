@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.powerbackup.app.R
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.Routes
 import com.powerbackup.app.ui.components.Segmented
@@ -16,8 +18,11 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun CalcTabs(selected: Int, nav: Navigator) {
-    val routes = listOf(Routes.LOADS, Routes.SIZING, Routes.BACKUP)
-    Segmented(listOf("Loads", "Inverter", "Backup"), selected, { i -> if (i != selected) nav.switchTo(routes[i]) })
+    val routes = listOf(Routes.LOADS, Routes.SIZING, Routes.BACKUP, Routes.COSTS)
+    Segmented(
+        listOf(stringResource(R.string.calc_loads), stringResource(R.string.calc_size), stringResource(R.string.calc_runtime), stringResource(R.string.calc_costs)),
+        selected, { i -> if (i != selected) nav.switchTo(routes[i]) },
+    )
 }
 
 /** Current time, refreshed every second, for live timers. */

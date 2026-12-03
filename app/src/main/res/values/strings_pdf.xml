@@ -1,0 +1,33 @@
+<resources>
+    <string name="pdf_page">page %1$d</string>
+    <string name="pdf_generated">Generated %1$s</string>
+    <string name="pdf_location">Location: %1$s</string>
+    <string name="pdf_summary">Summary</string>
+    <string name="pdf_count">Outages recorded: %1$d</string>
+    <string name="pdf_total">Total time without grid power: %1$s</string>
+    <string name="pdf_average">Average outage: %1$s</string>
+    <string name="pdf_longest">Longest outage: %1$s</string>
+    <string name="pdf_period">Period: %1$s to %2$s</string>
+    <string name="pdf_home_backup">Home backup: %1$s (about %2$s at typical load)</string>
+    <string name="pdf_log">Outage log</string>
+    <string name="pdf_started">Started</string>
+    <string name="pdf_ended">Ended</string>
+    <string name="pdf_duration">Duration</string>
+    <string name="pdf_type">Type</string>
+    <string name="pdf_note">Note: %1$s</string>
+    <string name="pdf_requirement">Requirement</string>
+    <string name="pdf_load">Backup load: %1$d W</string>
+    <string name="pdf_hours">Backup wanted: %1$s</string>
+    <string name="pdf_chemistry">Battery chemistry: %1$s</string>
+    <string name="pdf_inverter">Inverter: %1$d VA pure sine (minimum %2$d VA)</string>
+    <string name="pdf_battery">Battery: %1$d × %2$d Ah, %3$d V system (%4$d Wh stored)</string>
+    <string name="pdf_wiring">Wiring: %1$s</string>
+    <string name="pdf_cable_runs">%1$d parallel runs of %2$s</string>
+    <string name="pdf_dc">DC current: %1$s A. Battery cable %2$s. DC fuse %3$d A</string>
+    <string name="pdf_high_current">Very high DC current: a higher-voltage system or several inverters is safer.</string>
+    <string name="pdf_step_va">Inverter VA = load ÷ power factor %1$s × (1 + %2$d%% headroom)</string>
+    <string name="pdf_step_energy">Energy = %1$d W × %2$s h = %3$d Wh</string>
+    <string name="pdf_step_battery">Battery Wh = energy ÷ (usable depth × inverter efficiency %1$d%%) = %2$d Wh</string>
+    <string name="pdf_rounded">Battery sizes are rounded up to the nearest standard rating.</string>
+    <string name="pdf_electrician">Have a qualified electrician confirm wiring and protection before installation.</string>
+</resources>

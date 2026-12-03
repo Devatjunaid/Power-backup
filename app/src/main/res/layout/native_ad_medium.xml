@@ -44,7 +44,7 @@
                         android:background="@drawable/native_ad_badge"
                         android:paddingStart="5dp"
                         android:paddingEnd="5dp"
-                        android:text="Ad"
+                        android:text="@string/ad_badge"
                         android:textColor="@color/ad_badge_text"
                         android:textSize="11sp"
                         android:textStyle="bold" />

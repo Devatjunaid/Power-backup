@@ -13,6 +13,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.PowerBackup"
         tools:targetApi="37">
@@ -58,7 +59,7 @@
         <receiver
             android:name=".widget.OutageWidgetProvider"
             android:exported="false"
-            android:label="PowerBackup outage">
+            android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

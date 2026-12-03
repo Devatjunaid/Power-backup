@@ -1,9 +1,99 @@
 <resources>
-    <string name="app_name">PowerBackup</string>
-    <string name="channel_reminders">Load-shedding reminders</string>
+    <string name="app_name" translatable="false">PowerBackup</string>
+
+    <!-- Notification channels and widget -->
+    <string name="channel_reminders">Planned outage reminders</string>
     <string name="channel_outage">Outage in progress</string>
     <string name="channel_outage_desc">Live timer and backup estimate while the power is out</string>
     <string name="channel_alerts">Backup running low</string>
-    <string name="channel_alerts_desc">Warns shortly before your battery is estimated to run out</string>
+    <string name="channel_alerts_desc">Warns shortly before your backup is estimated to run out</string>
     <string name="widget_description">Grid status, backup estimate and one-tap outage logging</string>
+    <string name="widget_label">PowerBackup outage</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="cancel">Cancel</string>
+    <string name="add">Add</string>
+    <string name="ok">OK</string>
+    <string name="delete">Delete</string>
+    <string name="not_now">Not now</string>
+    <string name="continue_">Continue</string>
+    <string name="reset">Reset</string>
+    <string name="my_system">My system</string>
+    <string name="status_grid_on">Grid on</string>
+    <string name="status_outage">Outage in progress</string>
+    <string name="no_loads_on">No loads on</string>
+    <string name="ran_out">Ran out</string>
+    <string name="watts_load">%1$d W load</string>
+    <string name="reward_title">Unlock %1$s</string>
+    <string name="reward_body">Watch a short video ad to unlock it now.</string>
+    <string name="reward_watch">Watch ad</string>
+    <string name="use_as_my_system">Use as my system</string>
+    <string name="save_as_my_system">Save as my system</string>
+    <string name="outage_planned">Planned</string>
+    <string name="outage_unplanned">Unplanned</string>
+
+    <!-- Tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_calculate">Calculate</string>
+    <string name="tab_outages">Outages</string>
+    <string name="tab_solar">Solar</string>
+    <string name="tab_more">More</string>
+
+    <!-- Backup system types -->
+    <string name="kind_inverter">Inverter + battery</string>
+    <string name="kind_power_station">Power station</string>
+    <string name="kind_home_battery">Home battery</string>
+    <string name="kind_generator">Generator</string>
+    <string name="fuel_petrol">Petrol / gasoline</string>
+    <string name="fuel_diesel">Diesel</string>
+    <string name="fuel_propane">Propane / LPG</string>
+    <string name="battery_tubular">Tubular lead-acid</string>
+    <string name="battery_flat_plate">Flat plate</string>
+    <string name="battery_agm">AGM / gel / SMF</string>
+    <string name="battery_lifepo4">Lithium (LiFePO4)</string>
+    <string name="system_none">No backup system yet</string>
+    <string name="system_inverter">%1$d VA · %2$d × %3$d Ah</string>
+    <string name="system_station">%1$s station · %2$s W</string>
+    <string name="system_home_battery">%1$s kWh battery · %2$s W</string>
+    <string name="system_generator">%1$s W generator · %2$s</string>
+    <string name="wiring_single">single battery</string>
+    <string name="wiring_series">%1$d in series</string>
+    <string name="wiring_strings">%1$d parallel strings of %2$d in series</string>
+
+    <!-- Home -->
+    <string name="home_set_region">Set your country for local voltage, currency, units and appliances.</string>
+    <string name="home_no_system">No backup system saved</string>
+    <string name="home_no_system_action">See what you need</string>
+    <string name="home_backup_left">Backup left at %1$d W</string>
+    <string name="home_fuel_left">Fuel left at %1$d W</string>
+    <string name="home_refuel">Refuel</string>
+    <string name="home_estimated">Estimated backup at your load</string>
+    <string name="home_runtime_tank">Runtime on one tank</string>
+    <string name="home_realistic">Realistic: %1$s</string>
+    <string name="home_fuel_rate">Burns about %1$s per hour</string>
+    <string name="home_load_vs_output">Load vs. rated output</string>
+    <string name="home_stretch_sub">See what to switch off to last until power returns</string>
+    <string name="home_prep_during">What to do while the power is out</string>
+    <string name="home_this_month">This month</string>
+    <string name="stat_outages">outages</string>
+    <string name="stat_without_grid">without grid</string>
+    <string name="stat_backed_up">backed up</string>
+    <string name="home_next_cut_ok">Next planned outage %1$s to %2$s, in %3$s. Your backup covers it.</string>
+    <string name="home_next_cut_short">Next planned outage %1$s to %2$s, in %3$s. Your backup may run out.</string>
+    <string name="home_tools">Tools</string>
+    <string name="home_tool_stretch">Choose what to switch off to last longer</string>
+    <string name="home_tool_costs">Bills, fuel and battery running costs</string>
+    <string name="home_tool_medical">CPAP, oxygen and insulin backup plan</string>
+    <string name="home_tool_prep">Before, during and after an outage</string>
+    <string name="home_tool_schedule">Planned outages and reminders</string>
+    <string name="home_tool_insights">Patterns and reports</string>
+    <string name="home_tool_care">Health estimate and maintenance</string>
+    <string name="home_tool_guide">Batteries, inverters, power stations, generators</string>
+    <string name="home_outage_running">Outage running · %1$s</string>
+    <string name="home_outage_running_sub">Tap to view, add a note or stop the timer</string>
+    <string name="home_power_out">Power went out? Start logging</string>
+    <string name="home_power_out_sub">One tap starts the timer and a live notification.</string>
 </resources>

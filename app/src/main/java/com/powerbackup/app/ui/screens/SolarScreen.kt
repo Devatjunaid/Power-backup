@@ -28,10 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import com.powerbackup.app.R
 import com.powerbackup.app.ads.NativeAdCard
+import com.powerbackup.app.domain.Costs
+import com.powerbackup.app.domain.Units
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
+import com.powerbackup.app.data.SystemKind
 import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.components.AppCard
@@ -52,6 +57,8 @@ import com.powerbackup.app.ui.theme.NumberStyle
 
 private data class Goal(val title: String, val sub: String, val wh: Double)
 
+private val PanelEdge = Color(0xFF6E95D1)
+
 @Composable
 fun SolarScreen(vm: MainViewModel, nav: Navigator) {
     val s = vm.settings.collectAsState().value ?: return
@@ -59,30 +66,35 @@ fun SolarScreen(vm: MainViewModel, nav: Navigator) {
     var goalIdx by rememberSaveable { mutableStateOf(2) }
     var systemType by rememberSaveable { mutableStateOf(0) }
 
-    val recharge = PowerCalc.storedWh(s) * s.dodPercent / 100.0 / 0.85
-    val goals = listOf(
-        Goal("Recharge my batteries", "Free backup recharge after outages", recharge),
-        Goal("Daytime loads + recharge", "Also cuts part of the daytime bill", recharge + load.dailyWh * 0.4),
-        Goal("Cover my whole day", "All ${load.totalCount} appliances", load.dailyWh.coerceAtLeast(recharge)),
-    )
-    val goal = goals[goalIdx]
+    val recharge = PowerCalc.usableWh(s) / 0.85
+    val goals = buildList {
+        if (recharge > 0) add(Goal(stringResource(R.string.solar_goal_recharge), stringResource(R.string.solar_goal_recharge_sub), recharge))
+        add(Goal(stringResource(R.string.solar_goal_day), stringResource(R.string.solar_goal_day_sub), recharge + load.dailyWh * 0.4))
+        add(Goal(stringResource(R.string.solar_goal_all), stringResource(R.string.solar_goal_all_sub, load.totalCount), load.dailyWh.coerceAtLeast(recharge)))
+    }
+    val goal = goals[goalIdx.coerceIn(0, goals.lastIndex)]
     val panelOptions = listOf(400, 450, 550, 585, 610)
     val r = PowerCalc.solar(goal.wh, s.peakSunHours, s.panelWatts)
     val bankV = PowerCalc.systemVoltage(s)
 
-    AppScreen(title = "Solar size", subtitle = "Size panels for your loads") {
+    AppScreen(title = stringResource(R.string.solar_title), subtitle = stringResource(R.string.solar_sub)) {
         AppCard {
-            Text("Sunshine at your location", style = MaterialTheme.typography.titleSmall)
-            val presets = listOf(3.5 to "Cloudy 3.5", 4.5 to "Moderate 4.5", 5.5 to "Sunny 5.5", 6.5 to "Desert 6.5")
-            Pills(presets.map { it.second }, presets.indexOfFirst { it.first == s.peakSunHours }) { i ->
-                vm.updateSettings { it.copy(peakSunHours = presets[i].first) }
+            Text(stringResource(R.string.solar_sunshine), style = MaterialTheme.typography.titleSmall)
+            val cities = s.region.cities
+            if (cities.isNotEmpty()) {
+                Pills(cities.map { "${it.name} ${Fmt.num(it.sunHours)}" }, cities.indexOfFirst { it.sunHours == s.peakSunHours }) { i ->
+                    vm.updateSettings { it.copy(peakSunHours = cities[i].sunHours) }
+                }
+            } else {
+                val presets = listOf(3.0, 4.0, 5.0, 6.0)
+                Pills(presets.map { Fmt.num(it) + " h" }, presets.indexOf(s.peakSunHours)) { i -> vm.updateSettings { it.copy(peakSunHours = presets[i]) } }
             }
-            NumberField("Peak sun hours / day", s.peakSunHours, { v -> vm.updateSettings { it.copy(peakSunHours = v.coerceIn(1.0, 9.0)) } },
+            NumberField(stringResource(R.string.solar_psh), s.peakSunHours, { v -> vm.updateSettings { it.copy(peakSunHours = v.coerceIn(1.0, 9.0)) } },
                 Modifier.fillMaxWidth(), suffix = "h", decimals = true)
-            BodyMuted("Peak sun hours = full-strength sunlight per day, averaged over the year. Most of South Asia and the Middle East get 5–6.")
+            BodyMuted(stringResource(R.string.solar_psh_hint))
         }
 
-        SectionTitle("What should solar do?")
+        SectionTitle(stringResource(R.string.solar_goal_title))
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             goals.forEachIndexed { i, g ->
                 val sel = i == goalIdx
@@ -104,55 +116,68 @@ fun SolarScreen(vm: MainViewModel, nav: Navigator) {
             }
         }
 
-        SectionTitle("Panel size")
+        SectionTitle(stringResource(R.string.solar_panel_size))
         Pills(panelOptions.map { "$it W" }, panelOptions.indexOf(s.panelWatts)) { i -> vm.updateSettings { it.copy(panelWatts = panelOptions[i]) } }
-        Segmented(listOf("Hybrid", "Off-grid", "On-grid"), systemType, { systemType = it })
+        Segmented(listOf(stringResource(R.string.solar_hybrid), stringResource(R.string.solar_off_grid), stringResource(R.string.solar_on_grid)), systemType, { systemType = it })
 
         HeroCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 PanelArt(r.panels)
                 Column {
                     Text("${r.panels} × ${s.panelWatts} W", style = NumberStyle.copy(fontSize = 28.sp), color = AppTheme.colors.heroAccent)
-                    Text("${Fmt.num(r.arrayWatts / 1000.0, 2)} kWp array · needs ≥ ${r.minArrayWatts} W", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted)
+                    Text(stringResource(R.string.solar_array, Fmt.num(r.arrayWatts / 1000.0, 2), r.minArrayWatts), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted)
                 }
             }
             Row {
-                HeroStat("Generation / day", "${Fmt.num(r.dailyGenKwh)} kWh", Modifier.weight(1f))
-                HeroStat("Roof area", "≈ ${Fmt.num(r.roofAreaM2)} m²", Modifier.weight(1f))
+                HeroStat(stringResource(R.string.solar_generation), "${Fmt.num(r.dailyGenKwh)} kWh", Modifier.weight(1f))
+                HeroStat(stringResource(R.string.solar_roof), Units.area(r.roofAreaM2, s.units), Modifier.weight(1f))
             }
-            Row {
-                HeroStat("Charge controller", "${r.mpptAmps} A MPPT", Modifier.weight(1f))
-                HeroStat("System voltage", "${r.systemVoltage} V", Modifier.weight(1f))
+            if (s.systemKind == SystemKind.INVERTER || !s.hasInverter) {
+                Row {
+                    HeroStat(stringResource(R.string.solar_controller), "${r.mpptAmps} A MPPT", Modifier.weight(1f))
+                    HeroStat(stringResource(R.string.solar_voltage), "${r.systemVoltage} V", Modifier.weight(1f))
+                }
             }
             Text(
                 when {
-                    systemType == 2 -> "On-grid systems have no battery: they cut your bill but switch off during outages for safety."
-                    r.systemVoltage == bankV -> "Matches your ${bankV} V battery bank — a standalone MPPT controller or a hybrid inverter works."
-                    else -> "Your battery bank is ${bankV} V. This array suits a ${r.systemVoltage} V hybrid inverter with built-in MPPT, or more batteries in series."
+                    systemType == 2 -> stringResource(R.string.solar_note_on_grid)
+                    s.hasInverter && s.systemKind == SystemKind.POWER_STATION -> stringResource(R.string.solar_note_station)
+                    s.hasInverter && s.systemKind == SystemKind.HOME_BATTERY -> stringResource(R.string.solar_note_home)
+                    s.hasInverter && s.systemKind == SystemKind.GENERATOR -> stringResource(R.string.solar_note_generator)
+                    !s.hasInverter -> stringResource(R.string.solar_note_none, r.systemVoltage)
+                    r.systemVoltage == bankV -> stringResource(R.string.solar_note_match, bankV)
+                    else -> stringResource(R.string.solar_note_mismatch, bankV, r.systemVoltage)
                 },
                 style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted,
             )
         }
 
         AppCard {
-            Text("Savings", style = MaterialTheme.typography.titleSmall)
-            KeyValue("Grid units offset / month", "${r.monthlyUnits} kWh")
+            Text(stringResource(R.string.solar_savings), style = MaterialTheme.typography.titleSmall)
+            KeyValue(stringResource(R.string.solar_units_offset), "${r.monthlyUnits} kWh")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(s.currency, { v -> vm.updateSettings { it.copy(currency = v.take(5)) } }, label = { Text("Currency") },
+                OutlinedTextField(s.currency, { v -> vm.updateSettings { it.copy(currency = v.take(5)) } }, label = { Text(stringResource(R.string.field_currency)) },
                     singleLine = true, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium)
-                NumberField("Tariff / kWh", s.tariff, { v -> vm.updateSettings { it.copy(tariff = v) } }, Modifier.weight(1.4f), decimals = true)
+                NumberField(stringResource(R.string.field_tariff), Costs.averageTariff(s), { v -> vm.updateSettings { it.copy(tariff = v, touEnabled = false) } }, Modifier.weight(1.4f), suffix = "/kWh", decimals = true)
             }
-            if (s.tariff > 0) {
-                KeyValue("Estimated saving / month", "${s.currency} ${Fmt.int(r.monthlyUnits * s.tariff)}")
-                KeyValue("Estimated saving / year", "${s.currency} ${Fmt.int(r.monthlyUnits * s.tariff * 12)}")
+            NumberField(stringResource(R.string.solar_system_cost), s.solarCost, { v -> vm.updateSettings { it.copy(solarCost = v) } }, Modifier.fillMaxWidth())
+            val price = Costs.averageTariff(s)
+            if (price > 0) {
+                val yearly = r.monthlyUnits * price * 12
+                KeyValue(stringResource(R.string.solar_saving_month), Fmt.money(s.currency, r.monthlyUnits * price))
+                KeyValue(stringResource(R.string.solar_saving_year), Fmt.money(s.currency, yearly))
+                Costs.solarPaybackYears(s.solarCost, yearly)?.let { KeyValue(stringResource(R.string.solar_payback), stringResource(R.string.solar_years, Fmt.num(it))) }
+                    ?: BodyMuted(stringResource(R.string.solar_enter_cost))
             } else {
-                BodyMuted("Enter your electricity tariff to see savings.")
+                BodyMuted(stringResource(R.string.solar_enter_tariff))
             }
         }
 
         NativeAdCard(large = true)
-        TipBanner("Face panels toward the equator, tilted roughly at your latitude. Avoid shade from 9 AM to 3 PM — shade on one panel cuts the whole string.")
-        Banner("Estimates use 25% system losses (heat, dust, wiring). Ask your installer for a site survey before buying.", Tone.Info, Icons.Outlined.WbSunny)
+        AppCard {
+            BodyMuted(stringResource(R.string.solar_tip))
+            BodyMuted(stringResource(R.string.solar_losses))
+        }
     }
 }
 
@@ -164,7 +189,7 @@ private fun PanelArt(count: Int) {
         listOf(0, 3).forEach { start ->
             if (start < shown) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 for (i in start until minOf(start + 3, shown)) {
-                    Box(Modifier.size(16.dp, 26.dp).clip(RoundedCornerShape(3.dp)).background(panel).border(1.dp, Color(0xFF6E95D1), RoundedCornerShape(3.dp)))
+                    Box(Modifier.size(16.dp, 26.dp).clip(RoundedCornerShape(3.dp)).background(panel).border(1.dp, PanelEdge, RoundedCornerShape(3.dp)))
                 }
             }
         }

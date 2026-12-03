@@ -3,6 +3,7 @@ package com.powerbackup.app.domain
 import com.powerbackup.app.data.AppSettings
 import com.powerbackup.app.data.Appliance
 import com.powerbackup.app.data.BatteryType
+import com.powerbackup.app.data.SystemKind
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -28,14 +29,23 @@ data class BatteryPlan(
     val series: Int = count,
     /** Number of series strings wired in parallel. */
     val strings: Int = 1,
-) {
-    val wiring: String
-        get() = when {
-            count <= 1 -> "single battery"
-            strings <= 1 -> "$series in series"
-            else -> "$strings parallel strings of $series in series"
-        }
-}
+)
+
+/** Recommendation for a portable power station or a home battery. */
+data class StoragePlan(
+    /** Capacity to buy (Wh). For a home battery this is usable capacity. */
+    val capacityWh: Int,
+    val requiredWh: Int,
+    val outputW: Int,
+    val surgeW: Int,
+)
+
+data class GeneratorPlan(
+    val ratedW: Int,
+    val surgeW: Int,
+    val litersPerHour: Double,
+    val litersNeeded: Double,
+)
 
 data class SizingResult(
     val minVa: Int,
@@ -91,24 +101,60 @@ object PowerCalc {
         )
     }
 
-    /** Nominal stored energy of the battery bank in Wh. */
-    fun storedWh(s: AppSettings): Double = s.batteryAh.toDouble() * s.batteryVoltage * s.batteryCount
+    /** AC efficiency of a portable power station's built-in inverter. */
+    const val STATION_EFFICIENCY = 0.85
+    /** Round-trip AC efficiency of a home battery, applied to its usable capacity. */
+    const val HOME_BATTERY_EFFICIENCY = 0.90
 
-    /** Energy that actually reaches the appliances: depth of discharge and inverter losses applied. */
-    fun usableWh(s: AppSettings): Double = storedWh(s) * s.dodPercent / 100.0 * s.inverterEfficiency / 100.0
+    /** Nominal stored energy in Wh: the battery bank, the power station or the home battery. 0 for a generator. */
+    fun storedWh(s: AppSettings): Double = when (s.systemKind) {
+        SystemKind.INVERTER -> s.batteryAh.toDouble() * s.batteryVoltage * s.batteryCount
+        SystemKind.POWER_STATION, SystemKind.HOME_BATTERY -> s.storageWh.toDouble()
+        SystemKind.GENERATOR -> 0.0
+    }
 
-    /** DC bus voltage of the bank: batteries are wired in series up to 48 V, then in parallel strings. */
+    /** Energy that actually reaches the appliances, with depth of discharge and conversion losses applied. */
+    fun usableWh(s: AppSettings): Double = when (s.systemKind) {
+        SystemKind.INVERTER -> storedWh(s) * s.dodPercent / 100.0 * s.inverterEfficiency / 100.0
+        SystemKind.POWER_STATION -> s.storageWh * STATION_EFFICIENCY
+        SystemKind.HOME_BATTERY -> s.storageWh * HOME_BATTERY_EFFICIENCY
+        SystemKind.GENERATOR -> 0.0
+    }
+
+    /** DC bus voltage of an inverter's bank: batteries are wired in series up to 48 V, then in parallel strings. */
     fun systemVoltage(s: AppSettings): Int = (s.batteryVoltage * s.batteryCount).coerceIn(12, 48)
 
     fun inverterWattCapacity(s: AppSettings): Int = (s.inverterVa * s.powerFactor).roundToInt()
 
-    fun backupHours(s: AppSettings, loadWatts: Int): Double =
-        if (loadWatts <= 0) 0.0 else usableWh(s) / loadWatts
+    /** Continuous watts the backup system can supply. */
+    fun outputCapacityW(s: AppSettings): Int = when (s.systemKind) {
+        SystemKind.INVERTER -> inverterWattCapacity(s)
+        SystemKind.POWER_STATION, SystemKind.HOME_BATTERY -> s.outputW
+        SystemKind.GENERATOR -> s.genRatedW
+    }
 
-    /** Peukert-adjusted runtime: batteries deliver less than rated Ah at high current. */
+    /** Short start-up peak the system can supply. Inverters are assumed to manage about twice their rating. */
+    fun surgeCapacityW(s: AppSettings): Int = when (s.systemKind) {
+        SystemKind.INVERTER -> inverterWattCapacity(s) * 2
+        SystemKind.POWER_STATION, SystemKind.HOME_BATTERY -> max(s.surgeW, s.outputW)
+        SystemKind.GENERATOR -> max(s.genSurgeW, s.genRatedW)
+    }
+
+    /** Simple runtime: usable energy over load, or for a generator, one tank of fuel. */
+    fun backupHours(s: AppSettings, loadWatts: Int): Double = when {
+        loadWatts <= 0 -> 0.0
+        s.systemKind == SystemKind.GENERATOR -> generatorHours(s, loadWatts)
+        else -> usableWh(s) / loadWatts
+    }
+
+    /**
+     * Runtime to plan around. For lead-acid and lithium banks on an inverter this applies the Peukert
+     * effect (less capacity at high current). Power stations, home batteries and generators use [backupHours].
+     */
     fun realisticHours(s: AppSettings, loadWatts: Int): Double {
         if (loadWatts <= 0) return 0.0
         val ideal = backupHours(s, loadWatts)
+        if (s.systemKind != SystemKind.INVERTER) return ideal
         val sysV = systemVoltage(s).toDouble()
         val bankAh = storedWh(s) / sysV
         val amps = loadWatts / (s.inverterEfficiency / 100.0) / sysV
@@ -117,7 +163,14 @@ object PowerCalc {
         return min(hours, ideal)
     }
 
-    fun rechargeHours(s: AppSettings): Double {
+    /** Hours to recharge from empty, or null for a generator. */
+    fun rechargeHours(s: AppSettings): Double? = when (s.systemKind) {
+        SystemKind.INVERTER -> inverterRechargeHours(s)
+        SystemKind.POWER_STATION, SystemKind.HOME_BATTERY -> s.storageWh / s.acChargeW.coerceAtLeast(1).toDouble() * 1.1
+        SystemKind.GENERATOR -> null
+    }
+
+    private fun inverterRechargeHours(s: AppSettings): Double {
         val usedAh = storedWh(s) * s.dodPercent / 100.0 / systemVoltage(s)
         val lossFactor = if (s.batteryType.isLithium) 1.05 else 1.2
         return usedAh / s.chargerAmps.coerceAtLeast(1) * lossFactor
@@ -205,6 +258,64 @@ object PowerCalc {
         return sizes.firstOrNull { it >= ah } ?: (ceil(ah / 10) * 10).toInt()
     }
 
+    // ----- generators -----
+
+    /** Fuel use at full load in litres per hour: the spec-sheet figure, or an estimate from the fuel type. */
+    fun fullLoadLph(s: AppSettings, ratedW: Int = s.genRatedW): Double =
+        if (s.genFullLoadLph > 0 && ratedW == s.genRatedW) s.genFullLoadLph else ratedW / 1000.0 * s.genFuel.litersPerKwh
+
+    /**
+     * Fuel use at [loadWatts]. Small generators burn a large share of their full-load fuel even when lightly
+     * loaded, so consumption is modelled as 45% fixed plus 55% proportional to load.
+     */
+    fun fuelLph(s: AppSettings, loadWatts: Int, ratedW: Int = s.genRatedW): Double {
+        if (ratedW <= 0) return 0.0
+        val f = (loadWatts.toDouble() / ratedW).coerceIn(0.0, 1.0)
+        return fullLoadLph(s, ratedW) * (0.45 + 0.55 * f)
+    }
+
+    /** Hours one tank lasts at [loadWatts]. 0 when the generator is overloaded. */
+    fun generatorHours(s: AppSettings, loadWatts: Int): Double {
+        if (loadWatts <= 0 || loadWatts > s.genRatedW) return 0.0
+        val lph = fuelLph(s, loadWatts)
+        return if (lph <= 0) 0.0 else s.genTankLiters / lph
+    }
+
+    // ----- sizing other system types -----
+
+    private val STATION_WH = listOf(300, 500, 700, 1000, 1500, 2000, 3000, 3600, 5000, 7200, 10000)
+    private val STATION_W = listOf(300, 600, 800, 1000, 1500, 1800, 2400, 3000, 3600, 4000, 6000, 7200)
+    private val HOME_BATTERY_KWH = listOf(5.0, 7.5, 10.0, 13.5, 15.0, 20.0, 27.0, 30.0, 40.0)
+    private val GENERATOR_W = listOf(1000, 2000, 2200, 3000, 3500, 4500, 5500, 7500, 9500, 12000, 15000, 20000)
+
+    private fun roundUp(list: List<Int>, need: Double, step: Int): Int =
+        list.firstOrNull { it >= need } ?: (ceil(need / step) * step).toInt()
+
+    fun sizePowerStation(loadWatts: Int, peakWatts: Int, hours: Double): StoragePlan {
+        val need = loadWatts * hours / STATION_EFFICIENCY
+        val out = roundUp(STATION_W, loadWatts * 1.15, 1000)
+        return StoragePlan(roundUp(STATION_WH, need, 2000), need.roundToInt(), out, max(peakWatts, out))
+    }
+
+    fun sizeHomeBattery(loadWatts: Int, peakWatts: Int, hours: Double): StoragePlan {
+        val needKwh = loadWatts * hours / HOME_BATTERY_EFFICIENCY / 1000.0
+        val kwh = HOME_BATTERY_KWH.firstOrNull { it >= needKwh } ?: (ceil(needKwh / 10) * 10)
+        val out = (ceil(loadWatts * 1.25 / 1000.0) * 1000).toInt().coerceAtLeast(3000)
+        return StoragePlan((kwh * 1000).roundToInt(), (needKwh * 1000).roundToInt(), out, max(peakWatts, out))
+    }
+
+    fun sizeGenerator(s: AppSettings, loadWatts: Int, peakWatts: Int, hours: Double): GeneratorPlan {
+        val rated = roundUp(GENERATOR_W, max(loadWatts * 1.25, peakWatts / 1.3), 5000)
+        val lph = fuelLph(s.copy(genFullLoadLph = 0.0), loadWatts, rated)
+        return GeneratorPlan(rated, max(peakWatts, (rated * 1.15).roundToInt()), lph, lph * hours)
+    }
+
+    /** Wh a power station or home battery would need to cover [hours] at [loadWatts]. */
+    fun storageToCover(s: AppSettings, loadWatts: Int, hours: Double): Int {
+        val eff = if (s.systemKind == SystemKind.HOME_BATTERY) HOME_BATTERY_EFFICIENCY else STATION_EFFICIENCY
+        return (loadWatts * hours / eff).roundToInt()
+    }
+
     fun solar(dailyWh: Double, peakSunHours: Double, panelWatts: Int): SolarResult {
         val minW = (dailyWh / (peakSunHours.coerceAtLeast(1.0) * SOLAR_DERATE)).roundToInt()
         val panels = max(1, ceil(minW / panelWatts.toDouble()).toInt())
@@ -240,7 +351,7 @@ object PowerCalc {
             val measured = s.testMinutes / 60.0 * s.testLoadWatts
             return BatteryHealth((measured / usable * 100).roundToInt().coerceIn(5, 100), ageMonths, cycles, true)
         }
-        val t = s.batteryType
+        val t = if (s.systemKind == SystemKind.INVERTER) s.batteryType else BatteryType.LIFEPO4
         val wear = 0.5 * ageMonths / (t.lifeYears * 12.0) + 0.5 * cycles / t.ratedCycles.toDouble()
         val pct = (100 - wear * 40).roundToInt().coerceIn(40, 100)
         return BatteryHealth(pct, ageMonths, cycles, false)

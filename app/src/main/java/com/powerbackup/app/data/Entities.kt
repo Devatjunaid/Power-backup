@@ -21,7 +21,8 @@ data class Appliance(
 object OutageType {
     const val UNSCHEDULED = 0
     const val SCHEDULED = 1
-    fun label(type: Int) = if (type == SCHEDULED) "Scheduled" else "Unscheduled"
+    @androidx.annotation.StringRes
+    fun label(type: Int): Int = if (type == SCHEDULED) com.powerbackup.app.R.string.outage_planned else com.powerbackup.app.R.string.outage_unplanned
 }
 
 @Entity(tableName = "outages")
@@ -38,7 +39,7 @@ data class Outage(
         ((endMillis ?: now) - startMillis).coerceAtLeast(0)
 }
 
-/** A recurring weekly load-shedding slot. dayOfWeek uses java.time (1 = Monday .. 7 = Sunday). */
+/** A recurring weekly planned outage. dayOfWeek uses java.time (1 = Monday .. 7 = Sunday). */
 @Entity(tableName = "scheduled_cuts")
 data class ScheduledCut(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

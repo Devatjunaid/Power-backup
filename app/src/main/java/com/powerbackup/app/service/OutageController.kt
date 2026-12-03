@@ -8,6 +8,8 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.powerbackup.app.PowerBackupApp
 import com.powerbackup.app.R
+import com.powerbackup.app.data.SystemKind
+import com.powerbackup.app.ui.Routes
 import com.powerbackup.app.data.AppSettings
 import com.powerbackup.app.data.Outage
 import com.powerbackup.app.data.OutageType
@@ -27,7 +29,7 @@ data class OutageState(
     val loadWatts: Int,
 ) {
     /** Realistic runtime of a full battery at the current backup load. */
-    val fullHours: Double get() = PowerCalc.realisticHours(settings, loadWatts)
+    val fullHours: Double get() = if (settings.hasInverter) PowerCalc.realisticHours(settings, loadWatts) else 0.0
 
     /** Estimated wall-clock time the battery runs flat, or null when no outage is running. */
     val runOutAt: Long?
@@ -110,12 +112,12 @@ object OutageController {
         }
         val runOut = st.runOutAt
         val text = when {
-            st.loadWatts <= 0 -> "No appliances are set to run on backup."
-            runOut == null -> "Timer running."
-            runOut <= System.currentTimeMillis() -> "Estimated backup has run out at ${st.loadWatts} W. Switch off heavy loads."
-            else -> "Backup at ${st.loadWatts} W should last until about ${Fmt.time(runOut)} (${Fmt.hours(st.hoursLeft())} left)."
+            st.loadWatts <= 0 -> app.getString(R.string.notif_no_loads)
+            runOut == null -> app.getString(R.string.notif_timer)
+            runOut <= System.currentTimeMillis() -> app.getString(R.string.notif_ran_out, st.loadWatts)
+            else -> app.getString(R.string.notif_until, st.loadWatts, Fmt.time(runOut), Fmt.hours(st.hoursLeft()))
         }
-        val n = Notifications.builder(app, Notifications.CHANNEL_OUTAGE, "Power cut since ${Fmt.time(open.startMillis)}", text)
+        val n = Notifications.builder(app, Notifications.CHANNEL_OUTAGE, app.getString(R.string.notif_since, Fmt.time(open.startMillis)), text, Routes.OUTAGES)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -124,7 +126,8 @@ object OutageController {
             .setUsesChronometer(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .addAction(R.drawable.ic_notification, "Power is back", stopIntent(app))
+            .addAction(R.drawable.ic_notification, app.getString(R.string.outages_power_back), stopIntent(app))
+            .addAction(R.drawable.ic_notification, app.getString(R.string.notif_checklist), Notifications.openAppIntent(app, Routes.PREP))
             .build()
         Notifications.show(app, Notifications.ID_OUTAGE, n)
     }
@@ -150,8 +153,10 @@ object OutageController {
             app, Notifications.ID_RUN_OUT,
             Notifications.builder(
                 app, Notifications.CHANNEL_ALERTS,
-                "About ${Fmt.hours(st.hoursLeft())} of backup left",
-                "At ${st.loadWatts} W your battery is nearly flat. Switch off fans, TV and other heavy loads to stretch it.",
+                app.getString(R.string.notif_left, Fmt.hours(st.hoursLeft())),
+                if (st.settings.systemKind == SystemKind.GENERATOR) app.getString(R.string.notif_left_fuel, st.loadWatts)
+                else app.getString(R.string.notif_left_battery, st.loadWatts),
+                Routes.PLANNER,
             ).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).build(),
         )
         updateNotification(app, st)

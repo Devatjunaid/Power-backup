@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.sp
 import com.powerbackup.app.data.Appliance
 import com.powerbackup.app.data.AppSettings
 import com.powerbackup.app.data.ScheduledCut
+import com.powerbackup.app.R
+import com.powerbackup.app.data.SystemKind
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.outlined.Check
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
 import com.powerbackup.app.ui.MainViewModel
@@ -96,8 +100,10 @@ fun PlannerScreen(vm: MainViewModel, nav: Navigator) {
 
     // Target options: fixed hours, plus "until the current cut ends" when a scheduled cut is running now.
     val cutEndsIn = currentCutRemainingHours(cuts)
+    val untilCut = stringResource(R.string.planner_until_cut)
+    val isGen = s.systemKind == SystemKind.GENERATOR
     val targets = buildList {
-        if (cutEndsIn != null) add("Until cut ends" to cutEndsIn)
+        if (cutEndsIn != null) add(untilCut to cutEndsIn)
         listOf(1.0, 2.0, 3.0, 4.0, 6.0, 8.0).forEach { add("${it.toInt()} h" to it) }
     }
     val target = targets[targetIdx.coerceIn(0, targets.lastIndex)].second
@@ -109,27 +115,27 @@ fun PlannerScreen(vm: MainViewModel, nav: Navigator) {
     val hours = runtime(chosen)
     val meets = watts == 0 || hours >= target
 
-    AppScreen(title = "Stretch my backup", subtitle = "Pick how long you need power, then switch off what you can live without.", onBack = { nav.back() }) {
+    AppScreen(title = stringResource(R.string.planner_title), subtitle = stringResource(R.string.planner_sub), onBack = { nav.back() }) {
         HeroCard {
-            Text("With the selected loads (${watts} W)", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.onHeroMuted)
+            Text(stringResource(R.string.planner_with_selected, watts), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.onHeroMuted)
             Text(
-                if (watts == 0) "Nothing on" else Fmt.hours(hours),
+                if (watts == 0) stringResource(R.string.planner_nothing_on) else Fmt.hours(hours),
                 style = NumberStyle.copy(fontSize = 44.sp),
                 color = if (meets) AppTheme.colors.heroAccent else AppTheme.colors.chartHighlight,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroChip("Need ${Fmt.hours(target)}")
-                HeroChip("Battery ${(charge * 100).roundToInt()}%")
-                if (watts > 0) HeroChip(if (meets) "On track ✓" else "Short ${Fmt.hours(target - hours)}")
+                HeroChip(stringResource(R.string.planner_need, Fmt.hours(target)))
+                HeroChip(stringResource(if (isGen) R.string.planner_fuel_chip else R.string.planner_battery_chip, (charge * 100).roundToInt()))
+                if (watts > 0) HeroChip(if (meets) stringResource(R.string.planner_on_track) else stringResource(R.string.planner_short, Fmt.hours(target - hours)))
             }
             Meter(if (target > 0) (hours / target).toFloat() else 1f, fill = if (meets) AppTheme.colors.heroAccent else AppTheme.colors.chartHighlight)
         }
 
         AppCard {
-            Text("I need backup for", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.planner_need_for), style = MaterialTheme.typography.titleSmall)
             Pills(targets.map { it.first }, targetIdx.coerceIn(0, targets.lastIndex)) { targetIdx = it }
             Row {
-                Text("Battery charge now", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(stringResource(if (isGen) R.string.planner_fuel_now else R.string.planner_charge_now), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Text("${(charge * 100).roundToInt()}%", style = NumberStyle.copy(fontSize = 14.sp))
             }
             Slider(
@@ -137,34 +143,34 @@ fun PlannerScreen(vm: MainViewModel, nav: Navigator) {
                 colors = SliderDefaults.colors(),
             )
             BodyMuted(
-                if (open != null) "Estimated from the running outage (${Fmt.millis(now - open.startMillis)} at ${load.backupWatts} W). Adjust if your inverter shows a different level."
-                else "Assumes a full battery. Lower it if the battery hasn't recharged since the last cut."
+                if (open != null) stringResource(R.string.planner_estimated, Fmt.millis(now - open.startMillis), load.backupWatts)
+                else stringResource(if (isGen) R.string.planner_assumes_full_tank else R.string.planner_assumes_full)
             )
         }
 
         AnimatedVisibility(!meets) {
-            Banner("Switch off the heaviest loads first — tap Auto-plan and pinned appliances stay on.", Tone.Warn)
+            Banner(stringResource(R.string.planner_hint), Tone.Warn)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TonalButton("Auto-plan", {
+            TonalButton(stringResource(R.string.planner_auto), {
                 selected = autoPlan(s, appliances, chosen, pinned, charge.toDouble(), target)
                 applied = false
             }, Modifier.weight(1f), icon = Icons.Outlined.AutoFixHigh)
-            SecondaryButton("Reset", {
+            SecondaryButton(stringResource(R.string.reset), {
                 selected = appliances.filter { it.onBackup }.map { it.id }.toSet()
                 applied = false
             }, Modifier.weight(1f), icon = Icons.Outlined.Restore)
         }
 
-        SectionTitle("Appliances")
-        BodyMuted("Check what stays on. Pin the ones you can't switch off. The figure on the right is how much longer the backup lasts without it.")
+        SectionTitle(stringResource(R.string.planner_appliances))
+        BodyMuted(stringResource(R.string.planner_appliances_hint))
         Card(
             modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             if (appliances.isEmpty()) {
-                Text("Add appliances in Calculate → Loads first.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                Text(stringResource(R.string.planner_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             }
             appliances.sortedByDescending { it.totalWatts }.forEachIndexed { i, a ->
                 if (i > 0) Hairline(Modifier.padding(horizontal = 16.dp))
@@ -173,7 +179,7 @@ fun PlannerScreen(vm: MainViewModel, nav: Navigator) {
                 ListItem(
                     leadingContent = { Checkbox(checked = on, onCheckedChange = null) },
                     headlineContent = { Text(if (a.quantity > 1) "${a.name} × ${a.quantity}" else a.name) },
-                    supportingContent = { Text("${a.totalWatts} W" + if (a.surgeFactor > 1) " · motor" else "") },
+                    supportingContent = { Text(if (a.surgeFactor > 1) stringResource(R.string.planner_watts_motor, a.totalWatts) else "${a.totalWatts} W") },
                     trailingContent = {
                         Row {
                             if (on && gain > 0.01 && a.id !in pinned) {
@@ -185,7 +191,7 @@ fun PlannerScreen(vm: MainViewModel, nav: Navigator) {
                             }) {
                                 Icon(
                                     if (a.id in pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                                    contentDescription = if (a.id in pinned) "Unpin ${a.name}" else "Pin ${a.name} on",
+                                    contentDescription = stringResource(if (a.id in pinned) R.string.planner_unpin else R.string.planner_pin, a.name),
                                     tint = if (a.id in pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -202,11 +208,11 @@ fun PlannerScreen(vm: MainViewModel, nav: Navigator) {
         }
 
         PrimaryButton(
-            if (applied) "Saved to my loads ✓" else "Save as my backup loads",
+            stringResource(if (applied) R.string.planner_saved else R.string.planner_save),
             { vm.applyBackupPlan(chosen); applied = true },
-            Modifier.fillMaxWidth(), icon = Icons.Outlined.Save,
+            Modifier.fillMaxWidth(), icon = if (applied) Icons.Outlined.Check else Icons.Outlined.Save,
         )
-        BodyMuted("Saving updates the “runs on backup” switches, so the home screen, widget and outage alerts use this plan.")
+        BodyMuted(stringResource(R.string.planner_save_note))
     }
 }
 

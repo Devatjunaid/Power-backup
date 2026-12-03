@@ -53,10 +53,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.text.format.DateFormat
+import androidx.compose.material.icons.outlined.Checklist
+import com.powerbackup.app.R
 import com.powerbackup.app.data.Outage
 import com.powerbackup.app.data.OutageType
 import com.powerbackup.app.domain.Fmt
@@ -102,10 +107,10 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
     val open = outages.firstOrNull { it.endMillis == null }
 
     AppScreen(
-        title = "Outage log",
+        title = stringResource(R.string.outages_title),
         actions = {
-            IconButton(onClick = { nav.open(Routes.SCHEDULE) }) { Icon(Icons.Outlined.CalendarMonth, contentDescription = "Schedule") }
-            IconButton(onClick = { nav.open(Routes.INSIGHTS) }) { Icon(Icons.Outlined.Insights, contentDescription = "Insights") }
+            IconButton(onClick = { nav.open(Routes.SCHEDULE) }) { Icon(Icons.Outlined.CalendarMonth, contentDescription = stringResource(R.string.schedule_title)) }
+            IconButton(onClick = { nav.open(Routes.INSIGHTS) }) { Icon(Icons.Outlined.Insights, contentDescription = stringResource(R.string.insights_title)) }
         },
     ) {
         AnimatedContent(open, contentKey = { it?.id }, label = "outageCard") { current ->
@@ -113,15 +118,15 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
                 val elapsed = now - current.startMillis
                 val leftMs = (realMs - elapsed).coerceAtLeast(0)
                 AppCard(color = AppTheme.colors.outage, contentColor = AppTheme.colors.onOutage, padding = 18.dp) {
-                    Text("● Outage in progress · since ${Fmt.time(current.startMillis)}", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.outages_since, Fmt.time(current.startMillis)), style = MaterialTheme.typography.labelLarge)
                     Text(Fmt.clock(elapsed / 1000), style = NumberStyle.copy(fontSize = 46.sp))
                     Row {
-                        Text("Backup left (realistic, ${load.backupWatts} W)", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onOutageMuted, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.outages_backup_left, load.backupWatts), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onOutageMuted, modifier = Modifier.weight(1f))
                         Text(
                             when {
-                                load.backupWatts <= 0 -> "no loads on backup"
+                                load.backupWatts <= 0 -> stringResource(R.string.no_loads_on)
                                 leftMs > 0 -> Fmt.millis(leftMs)
-                                else -> "Ran out"
+                                else -> stringResource(R.string.ran_out)
                             },
                             style = NumberStyle.copy(fontSize = 13.sp),
                         )
@@ -132,36 +137,42 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
                             onClick = { vm.stopOutage() },
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = AppTheme.colors.outage),
-                        ) { Text("Power is back") }
+                        ) { Text(stringResource(R.string.outages_power_back)) }
                         OutlinedButton(
                             onClick = { editing = current }, modifier = Modifier.heightIn(min = 48.dp),
                             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                        ) { Text("Add note") }
+                        ) { Text(stringResource(R.string.outages_add_note)) }
                     }
-                    TextButton(onClick = { nav.open(Routes.PLANNER) }, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
-                        Icon(Icons.Outlined.PowerOff, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("  Stretch my backup")
+                    Row {
+                        TextButton(onClick = { nav.open(Routes.PLANNER) }, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                            Icon(Icons.Outlined.PowerOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.planner_title), Modifier.padding(start = 8.dp))
+                        }
+                        TextButton(onClick = { nav.open(Routes.PREP) }, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                            Icon(Icons.Outlined.Checklist, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.prep_title), Modifier.padding(start = 8.dp))
+                        }
                     }
                 }
             } else {
                 AppCard {
-                    Text("● Grid ON", style = MaterialTheme.typography.labelLarge, color = AppTheme.colors.good)
-                    Segmented(listOf("Unscheduled", "Scheduled"), newType, { newType = it })
+                    StatusBadge(stringResource(R.string.status_grid_on), Tone.Good)
+                    Segmented(listOf(stringResource(R.string.outage_unplanned), stringResource(R.string.outage_planned)), newType, { newType = it })
                     Button(
                         onClick = { startOutage() },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AppTheme.colors.outage, contentColor = AppTheme.colors.onOutage),
                     ) {
                         Icon(Icons.Outlined.Power, contentDescription = null)
-                        Text("  Power went out — start timer")
+                        Text(stringResource(R.string.outages_start), Modifier.padding(start = 8.dp))
                     }
-                    BodyMuted("Tip: add the PowerBackup widget to your home screen to log outages in one tap.")
+                    BodyMuted(stringResource(R.string.outages_widget_hint))
                 }
             }
         }
 
-        Pills(listOf("All", "Scheduled", "Unscheduled", "Not covered"), filter) { filter = it }
+        Pills(listOf(stringResource(R.string.outages_all), stringResource(R.string.outage_planned), stringResource(R.string.outage_unplanned), stringResource(R.string.outages_not_covered)), filter) { filter = it }
 
         val shown = outages.filter { o ->
             when (filter) {
@@ -174,14 +185,14 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
         if (shown.isEmpty()) {
             AppCard {
                 Icon(Icons.Outlined.EventAvailable, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(if (outages.isEmpty()) "No outages logged yet" else "Nothing matches this filter", style = MaterialTheme.typography.titleSmall)
-                BodyMuted("Tap the red button when the power goes out, or add a past outage below.")
+                Text(stringResource(if (outages.isEmpty()) R.string.outages_empty else R.string.outages_no_match), style = MaterialTheme.typography.titleSmall)
+                BodyMuted(stringResource(R.string.outages_empty_hint))
             }
         }
         val zone = ZoneId.systemDefault()
         shown.groupBy { Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() }.forEach { (day, list) ->
             Row(Modifier.padding(top = 4.dp)) {
-                val label = if (day == LocalDate.now()) "Today · ${Fmt.day(day)}" else Fmt.day(day)
+                val label = if (day == LocalDate.now()) stringResource(R.string.outages_today, Fmt.day(day)) else Fmt.day(day)
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                 Text(Fmt.millis(list.sumOf { it.durationMillis(now) }), style = NumberStyle.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -193,17 +204,17 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
                     if (i > 0) Hairline(Modifier.padding(horizontal = 16.dp))
                     val dur = o.durationMillis(now)
                     ListItem(
-                        headlineContent = { Text(Fmt.time(o.startMillis) + " – " + (o.endMillis?.let { Fmt.time(it) } ?: "ongoing")) },
+                        headlineContent = { Text(Fmt.time(o.startMillis) + " – " + (o.endMillis?.let { Fmt.time(it) } ?: stringResource(R.string.outages_ongoing))) },
                         supportingContent = {
-                            Text(OutageType.label(o.type) + (if (o.note.isNotBlank()) " · “${o.note}”" else ""), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(OutageType.label(o.type)) + (if (o.note.isNotBlank()) " · “${o.note}”" else ""), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
                         trailingContent = {
                             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(Fmt.millis(dur), style = NumberStyle.copy(fontSize = 14.sp))
                                 when {
-                                    o.endMillis == null -> StatusBadge("Running", Tone.Warn)
-                                    dur <= backupMs -> StatusBadge("Covered", Tone.Good)
-                                    else -> StatusBadge("${Fmt.millis(dur - backupMs)} short", Tone.Bad)
+                                    o.endMillis == null -> StatusBadge(stringResource(R.string.outages_running), Tone.Warn)
+                                    dur <= backupMs -> StatusBadge(stringResource(R.string.outages_covered), Tone.Good)
+                                    else -> StatusBadge(stringResource(R.string.outages_short, Fmt.millis(dur - backupMs)), Tone.Bad)
                                 }
                             }
                         },
@@ -214,7 +225,7 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
             }
         }
 
-        SecondaryButton("Add a past outage", { adding = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Add)
+        SecondaryButton(stringResource(R.string.outages_add_past), { adding = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Add)
     }
 
     editing?.let { o ->
@@ -236,19 +247,19 @@ private fun EditOutageDialog(outage: Outage, onDismiss: () -> Unit, onSave: (Out
     var note by remember { mutableStateOf(outage.note) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Outage ${Fmt.full(outage.startMillis)}") },
+        title = { Text(stringResource(R.string.outages_edit_title, Fmt.full(outage.startMillis))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Segmented(listOf("Unscheduled", "Scheduled"), type, { type = it })
-                OutlinedTextField(note, { note = it.take(80) }, label = { Text("Note (e.g. low voltage, fridge off)") }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium)
+                Segmented(listOf(stringResource(R.string.outage_unplanned), stringResource(R.string.outage_planned)), type, { type = it })
+                OutlinedTextField(note, { note = it.take(80) }, label = { Text(stringResource(R.string.outages_note)) }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium)
                 TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                     Icon(Icons.Outlined.Delete, contentDescription = null)
-                    Text("  Delete this outage")
+                    Text(stringResource(R.string.outages_delete), Modifier.padding(start = 8.dp))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(outage.copy(type = type, note = note.trim())) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onSave(outage.copy(type = type, note = note.trim())) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -256,23 +267,23 @@ private fun EditOutageDialog(outage: Outage, onDismiss: () -> Unit, onSave: (Out
 private fun AddOutageDialog(onDismiss: () -> Unit, onAdd: (Outage) -> Unit) {
     var date by remember { mutableStateOf(LocalDate.now()) }
     var pickDate by remember { mutableStateOf(false) }
-    val time = rememberTimePickerState(initialHour = LocalTime.now().hour, initialMinute = 0, is24Hour = false)
+    val time = rememberTimePickerState(initialHour = LocalTime.now().hour, initialMinute = 0, is24Hour = DateFormat.is24HourFormat(LocalContext.current))
     var minutes by remember { mutableStateOf(60.0) }
     var type by remember { mutableStateOf(OutageType.UNSCHEDULED) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add a past outage") },
+        title = { Text(stringResource(R.string.outages_add_past)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("  ${Fmt.day(date)}")
+                    Text(Fmt.day(date), Modifier.padding(start = 8.dp))
                 }
-                Text("Started at", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.outages_started_at), style = MaterialTheme.typography.titleSmall)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimeInput(state = time) }
-                NumberField("Lasted", minutes, { minutes = it }, Modifier.fillMaxWidth(), suffix = "minutes")
-                Segmented(listOf("Unscheduled", "Scheduled"), type, { type = it })
+                NumberField(stringResource(R.string.outages_lasted), minutes, { minutes = it }, Modifier.fillMaxWidth(), suffix = "min")
+                Segmented(listOf(stringResource(R.string.outage_unplanned), stringResource(R.string.outage_planned)), type, { type = it })
             }
         },
         confirmButton = {
@@ -280,9 +291,9 @@ private fun AddOutageDialog(onDismiss: () -> Unit, onAdd: (Outage) -> Unit) {
                 val start = LocalDateTime.of(date, LocalTime.of(time.hour, time.minute))
                     .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 onAdd(Outage(startMillis = start, endMillis = start + (minutes * 60_000).toLong(), type = type))
-            }) { Text("Add") }
+            }) { Text(stringResource(R.string.add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 
     if (pickDate) {
@@ -295,9 +306,9 @@ private fun AddOutageDialog(onDismiss: () -> Unit, onAdd: (Outage) -> Unit) {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
                     pickDate = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { pickDate = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.cancel)) } },
         ) { DatePicker(state = state) }
     }
 }

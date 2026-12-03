@@ -42,9 +42,12 @@ object Notifications {
         )
     }
 
-    fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
-        context, 0,
-        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+    /** Opens the app, optionally on a given screen (see Routes.deepLinkable). */
+    fun openAppIntent(context: Context, route: String? = null): PendingIntent = PendingIntent.getActivity(
+        context, route?.hashCode() ?: 0,
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .apply { if (route != null) putExtra(MainActivity.EXTRA_ROUTE, route) },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -52,17 +55,17 @@ object Notifications {
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun builder(context: Context, channel: String, title: String, text: String): NotificationCompat.Builder =
+    fun builder(context: Context, channel: String, title: String, text: String, route: String? = null): NotificationCompat.Builder =
         NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.amber))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(openAppIntent(context))
+            .setContentIntent(openAppIntent(context, route))
 
-    fun post(context: Context, id: Int, channel: String, title: String, text: String) =
-        show(context, id, builder(context, channel, title, text).setAutoCancel(true).build())
+    fun post(context: Context, id: Int, channel: String, title: String, text: String, route: String? = null) =
+        show(context, id, builder(context, channel, title, text, route).setAutoCancel(true).build())
 
     fun show(context: Context, id: Int, notification: Notification) {
         if (!canPost(context)) return

@@ -8,7 +8,11 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.powerbackup.app.R
 import com.powerbackup.app.data.AppSettings
+import com.powerbackup.app.data.BatteryType
+import com.powerbackup.app.domain.Describe
+import com.powerbackup.app.domain.Units
 import com.powerbackup.app.data.Outage
 import com.powerbackup.app.data.OutageType
 import com.powerbackup.app.domain.Fmt
@@ -18,7 +22,7 @@ import java.io.File
 /** Builds shareable PDF / CSV files in the cache directory and hands them to the share sheet. */
 object ReportExporter {
 
-    private class PdfWriter(private val title: String) {
+    private class PdfWriter(private val title: String, private val pageLabel: String) {
         val doc = PdfDocument()
         private var page: PdfDocument.Page? = null
         private var y = 0f
@@ -45,7 +49,7 @@ object ReportExporter {
             y += 26
             c.drawLine(margin, y, pageW - margin, y, rulePaint)
             y += 22
-            c.drawText("PowerBackup · page $pageNo", margin, pageH - 24f, mutedPaint)
+            c.drawText("PowerBackup · " + pageLabel.format(pageNo), margin, pageH - 24f, mutedPaint)
         }
 
         private fun ensure(space: Float) { if (y + space > pageH - 48) newPage() }
@@ -84,26 +88,29 @@ object ReportExporter {
     }
 
     fun outageReportPdf(context: Context, outages: List<Outage>, settings: AppSettings, backupHours: Double, area: String): Uri {
+        val c = context
         val closed = outages.filter { it.endMillis != null }.sortedBy { it.startMillis }
-        val w = PdfWriter("Power outage report")
-        w.line("Generated ${Fmt.full(System.currentTimeMillis())}", muted = true)
-        if (area.isNotBlank()) w.line("Location / feeder: $area")
+        val w = PdfWriter(c.getString(R.string.pdf_report_title), c.getString(R.string.pdf_page))
+        w.line(c.getString(R.string.pdf_generated, Fmt.full(System.currentTimeMillis())), muted = true)
+        if (area.isNotBlank()) w.line(c.getString(R.string.pdf_location, area))
         val total = closed.sumOf { it.durationMillis() }
-        w.heading("Summary")
-        w.line("Outages recorded: ${closed.size}")
-        w.line("Total time without grid power: ${Fmt.millis(total)}")
+        w.heading(c.getString(R.string.pdf_summary))
+        w.line(c.getString(R.string.pdf_count, closed.size))
+        w.line(c.getString(R.string.pdf_total, Fmt.millis(total)))
         if (closed.isNotEmpty()) {
-            w.line("Average outage: ${Fmt.millis(total / closed.size)}")
-            w.line("Longest outage: ${Fmt.millis(closed.maxOf { it.durationMillis() })}")
-            w.line("Period: ${Fmt.full(closed.first().startMillis)} to ${Fmt.full(closed.last().endMillis!!)}")
+            w.line(c.getString(R.string.pdf_average, Fmt.millis(total / closed.size)))
+            w.line(c.getString(R.string.pdf_longest, Fmt.millis(closed.maxOf { it.durationMillis() })))
+            w.line(c.getString(R.string.pdf_period, Fmt.full(closed.first().startMillis), Fmt.full(closed.last().endMillis!!)))
         }
-        w.line("Home backup: ${settings.inverterVa} VA inverter, ${settings.batteryCount} × ${settings.batteryAh} Ah ${settings.batteryType.label} (~${Fmt.hours(backupHours)} at typical load)", muted = true)
-        w.heading("Outage log")
+        if (settings.hasInverter) {
+            w.line(c.getString(R.string.pdf_home_backup, Describe.system(c.resources, settings), Fmt.hours(backupHours)), muted = true)
+        }
+        w.heading(c.getString(R.string.pdf_log))
         val widths = listOf(170f, 170f, 80f, 80f)
-        w.row(listOf("Started", "Ended", "Duration", "Type"), widths, bold = true)
+        w.row(listOf(c.getString(R.string.pdf_started), c.getString(R.string.pdf_ended), c.getString(R.string.pdf_duration), c.getString(R.string.pdf_type)), widths, bold = true)
         closed.forEach { o ->
-            w.row(listOf(Fmt.full(o.startMillis), Fmt.full(o.endMillis!!), Fmt.millis(o.durationMillis()), OutageType.label(o.type)), widths)
-            if (o.note.isNotBlank()) w.line("    Note: ${o.note}", muted = true)
+            w.row(listOf(Fmt.full(o.startMillis), Fmt.full(o.endMillis!!), Fmt.millis(o.durationMillis()), c.getString(OutageType.label(o.type))), widths)
+            if (o.note.isNotBlank()) w.line("    " + c.getString(R.string.pdf_note, o.note), muted = true)
         }
         val file = File(reportsDir(context), "outage-report.pdf")
         w.finish(file)
@@ -115,8 +122,8 @@ object ReportExporter {
         file.bufferedWriter().use { out ->
             out.write("start,end,duration_minutes,type,note\n")
             outages.sortedBy { it.startMillis }.forEach { o ->
-                val end = o.endMillis?.let { Fmt.full(it) } ?: "ongoing"
-                val cells = listOf(Fmt.full(o.startMillis), end, (o.durationMillis() / 60000).toString(), OutageType.label(o.type), o.note)
+                val end = o.endMillis?.let { Fmt.full(it) } ?: ""
+                val cells = listOf(Fmt.full(o.startMillis), end, (o.durationMillis() / 60000).toString(), context.getString(OutageType.label(o.type)), o.note)
                 out.write(cells.joinToString(",") { csvCell(it) } + "\n")
             }
         }
@@ -132,26 +139,28 @@ object ReportExporter {
         return "\"" + safe.replace("\"", "\"\"") + "\""
     }
 
-    fun sizingPlanPdf(context: Context, loadWatts: Int, hours: Double, chemistry: String, r: SizingResult, s: AppSettings): Uri {
-        val w = PdfWriter("Inverter & battery plan")
-        w.line("Generated ${Fmt.full(System.currentTimeMillis())}", muted = true)
-        w.heading("Requirement")
-        w.line("Backup load: $loadWatts W")
-        w.line("Backup wanted: ${Fmt.hours(hours)}")
-        w.line("Battery chemistry: $chemistry")
-        w.heading("Recommended system")
-        w.line("Inverter: ${r.inverterVa} VA pure sine (minimum ${r.minVa} VA)")
-        w.line("Battery: ${r.battery.count} × ${r.battery.ah} Ah at ${r.battery.systemVoltage} V system (${r.battery.storedWh} Wh stored)")
-        w.line("Wiring: ${r.battery.wiring}")
-        val runs = if (r.cableRuns > 1) "${r.cableRuns} parallel runs of " else ""
-        w.line("DC current: ${Fmt.num(r.dcAmps)} A · battery cable $runs${r.cableMm2} mm² · DC fuse ${r.fuseAmps} A")
-        if (r.highCurrent) w.line("Very high DC current: a higher-voltage system or several inverters is safer.", muted = true)
-        w.heading("How it was calculated")
-        w.line("Inverter VA = load ÷ power factor ${s.powerFactor} × (1 + ${s.headroomPercent}% headroom)")
-        w.line("Energy = $loadWatts W × ${Fmt.num(hours)} h = ${r.energyWh} Wh")
-        w.line("Battery Wh = energy ÷ (usable depth × inverter efficiency ${s.inverterEfficiency}%) = ${r.battery.requiredWh} Wh")
-        w.line("Battery sizes are rounded up to the nearest standard rating.", muted = true)
-        w.line("Have a qualified electrician confirm wiring and protection before installation.", muted = true)
+    fun sizingPlanPdf(context: Context, loadWatts: Int, hours: Double, type: BatteryType, r: SizingResult, s: AppSettings): Uri {
+        val c = context
+        val w = PdfWriter(c.getString(R.string.pdf_plan_title), c.getString(R.string.pdf_page))
+        w.line(c.getString(R.string.pdf_generated, Fmt.full(System.currentTimeMillis())), muted = true)
+        w.heading(c.getString(R.string.pdf_requirement))
+        w.line(c.getString(R.string.pdf_load, loadWatts))
+        w.line(c.getString(R.string.pdf_hours, Fmt.hours(hours)))
+        w.line(c.getString(R.string.pdf_chemistry, c.getString(type.label)))
+        w.heading(c.getString(R.string.size_recommended))
+        w.line(c.getString(R.string.pdf_inverter, r.inverterVa, r.minVa))
+        w.line(c.getString(R.string.pdf_battery, r.battery.count, r.battery.ah, r.battery.systemVoltage, r.battery.storedWh))
+        w.line(c.getString(R.string.pdf_wiring, Describe.wiring(c.resources, r.battery)))
+        val cable = Units.cable(r.cableMm2, s.units)
+        val cableText = if (r.cableRuns > 1) c.getString(R.string.pdf_cable_runs, r.cableRuns, cable) else cable
+        w.line(c.getString(R.string.pdf_dc, Fmt.num(r.dcAmps), cableText, r.fuseAmps))
+        if (r.highCurrent) w.line(c.getString(R.string.pdf_high_current), muted = true)
+        w.heading(c.getString(R.string.size_how))
+        w.line(c.getString(R.string.pdf_step_va, s.powerFactor.toString(), s.headroomPercent))
+        w.line(c.getString(R.string.pdf_step_energy, loadWatts, Fmt.num(hours), r.energyWh))
+        w.line(c.getString(R.string.pdf_step_battery, s.inverterEfficiency, r.battery.requiredWh))
+        w.line(c.getString(R.string.pdf_rounded), muted = true)
+        w.line(c.getString(R.string.pdf_electrician), muted = true)
         val file = File(reportsDir(context), "backup-plan.pdf")
         w.finish(file)
         return uriFor(context, file)

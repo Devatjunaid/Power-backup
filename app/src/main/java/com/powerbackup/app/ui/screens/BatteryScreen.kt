@@ -38,13 +38,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powerbackup.app.ads.NativeAdCard
-import com.powerbackup.app.data.BatteryType
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.powerbackup.app.R
+import com.powerbackup.app.data.AppSettings
+import com.powerbackup.app.data.FuelType
+import com.powerbackup.app.data.SystemKind
+import com.powerbackup.app.domain.Describe
+import com.powerbackup.app.ui.components.AppCard
+import com.powerbackup.app.ui.components.BodyMuted
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
 import com.powerbackup.app.ui.MainViewModel
 import com.powerbackup.app.ui.Navigator
 import com.powerbackup.app.ui.components.AppScreen
-import com.powerbackup.app.ui.components.Banner
 import com.powerbackup.app.ui.components.HeroCard
 import com.powerbackup.app.ui.components.HeroStat
 import com.powerbackup.app.ui.components.ListCard
@@ -55,14 +63,27 @@ import com.powerbackup.app.ui.components.Tone
 import com.powerbackup.app.ui.theme.AppTheme
 import com.powerbackup.app.ui.theme.NumberStyle
 
-private data class Task(val id: String, val name: String, val how: String, val intervalDays: Int, val applies: (BatteryType) -> Boolean)
+private data class Task(
+    val id: String,
+    @StringRes val name: Int,
+    @StringRes val how: Int,
+    val intervalDays: Int,
+    val applies: (AppSettings) -> Boolean,
+)
 
 private val TASKS = listOf(
-    Task("water", "Top up distilled water", "Fill to the max mark. Never use tap water.", 45) { it.needsWater },
-    Task("equalize", "Equalizing / boost charge", "From the inverter menu, about once a month.", 30) { !it.isLithium },
-    Task("terminals", "Clean & tighten terminals", "Remove white powder, apply petroleum jelly.", 90) { true },
-    Task("vent", "Check ventilation & dust", "Keep space around the battery, away from heat.", 30) { true },
-    Task("test", "Timed backup test", "Keeps the health estimate accurate.", 90) { true },
+    Task("water", R.string.care_water, R.string.care_water_how, 45) { it.systemKind == SystemKind.INVERTER && it.batteryType.needsWater },
+    Task("equalize", R.string.care_equalize, R.string.care_equalize_how, 30) { it.systemKind == SystemKind.INVERTER && !it.batteryType.isLithium },
+    Task("terminals", R.string.care_terminals, R.string.care_terminals_how, 90) { it.systemKind == SystemKind.INVERTER },
+    Task("vent", R.string.care_vent, R.string.care_vent_how, 30) { it.systemKind == SystemKind.INVERTER || it.systemKind == SystemKind.HOME_BATTERY },
+    Task("station_storage", R.string.care_station_storage, R.string.care_station_storage_how, 90) { it.systemKind == SystemKind.POWER_STATION },
+    Task("firmware", R.string.care_firmware, R.string.care_firmware_how, 90) { it.systemKind == SystemKind.POWER_STATION || it.systemKind == SystemKind.HOME_BATTERY },
+    Task("test", R.string.care_test, R.string.care_test_how, 90) { it.systemKind.usesBattery },
+    Task("gen_run", R.string.care_gen_run, R.string.care_gen_run_how, 30) { it.systemKind == SystemKind.GENERATOR },
+    Task("gen_fuel", R.string.care_gen_fuel, R.string.care_gen_fuel_how, 90) { it.systemKind == SystemKind.GENERATOR && it.genFuel != FuelType.PROPANE },
+    Task("gen_oil", R.string.care_gen_oil, R.string.care_gen_oil_how, 180) { it.systemKind == SystemKind.GENERATOR },
+    Task("gen_air", R.string.care_gen_air, R.string.care_gen_air_how, 365) { it.systemKind == SystemKind.GENERATOR },
+    Task("gen_co", R.string.care_gen_co, R.string.care_gen_co_how, 30) { it.systemKind == SystemKind.GENERATOR },
 )
 
 private const val DAY_MS = 24L * 3600 * 1000
@@ -83,12 +104,27 @@ fun BatteryScreen(vm: MainViewModel, nav: Navigator) {
     val ringTrack = AppTheme.colors.heroTrack
     val ringFill = if (health.percent >= 70) AppTheme.colors.heroAccent else AppTheme.colors.chartHighlight
     val animatedPct by animateFloatAsState(health.percent / 100f, label = "health")
+    val healthDesc = stringResource(R.string.care_health_desc, health.percent)
 
-    AppScreen(title = "Battery health", subtitle = "${s.batteryCount} × ${s.batteryAh} Ah · ${s.batteryType.label}", onBack = { nav.back() }) {
-        HeroCard {
+    val isGen = s.systemKind == SystemKind.GENERATOR
+    val res = LocalResources.current
+    AppScreen(
+        title = stringResource(if (isGen) R.string.care_title_generator else R.string.care_title_battery),
+        subtitle = Describe.system(res, s),
+        onBack = { nav.back() },
+    ) {
+        if (isGen) {
+            HeroCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    HeroStat(stringResource(R.string.runtime_per_tank), Fmt.hours(backupH), Modifier.weight(1f), big = true)
+                    HeroStat(stringResource(R.string.runtime_fuel_hour), Describe.fuel(PowerCalc.fuelLph(s, load.backupWatts), s.units), Modifier.weight(1f))
+                }
+                Text(stringResource(R.string.watts_load, load.backupWatts), style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.onHeroMuted)
+            }
+        } else HeroCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.size(116.dp).semantics { contentDescription = "Estimated health ${health.percent} percent" }) {
+                    Canvas(Modifier.size(116.dp).semantics { contentDescription = healthDesc }) {
                         val stroke = 12.dp.toPx()
                         val inset = stroke / 2
                         val arcSize = Size(size.width - stroke, size.height - stroke)
@@ -97,41 +133,41 @@ fun BatteryScreen(vm: MainViewModel, nav: Navigator) {
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${health.percent}%", style = NumberStyle.copy(fontSize = 26.sp))
-                        Text(if (health.calibrated) "measured" else "health est.", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.onHeroMuted)
+                        Text(stringResource(if (health.calibrated) R.string.care_measured else R.string.care_estimated), style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.onHeroMuted)
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HeroStat("Real backup now", Fmt.hours(backupH * health.percent / 100.0), big = true)
-                    Text("was ${Fmt.hours(backupH)} when new", style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.onHeroMuted)
+                    HeroStat(stringResource(R.string.care_real_backup), Fmt.hours(backupH * health.percent / 100.0), big = true)
+                    Text(stringResource(R.string.care_when_new, Fmt.hours(backupH)), style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.onHeroMuted)
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        HeroStat("Age", if (s.installedMillis > 0) "${health.ageMonths / 12}y ${health.ageMonths % 12}m" else "—")
-                        HeroStat("Cycles", "${health.cycles}")
+                        HeroStat(stringResource(R.string.care_age), if (s.installedMillis > 0) stringResource(R.string.care_age_value, health.ageMonths / 12, health.ageMonths % 12) else "–")
+                        HeroStat(stringResource(R.string.care_cycles), "${health.cycles}")
                     }
                 }
             }
         }
 
-        TonalButton("Record a timed backup test", { testing = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Timer)
+        if (!isGen) TonalButton(stringResource(R.string.care_record_test), { testing = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Timer)
 
         ListCard(
-            title = "Maintenance",
-            rows = TASKS.filter { it.applies(s.batteryType) }.map { t ->
+            title = stringResource(R.string.care_maintenance),
+            rows = TASKS.filter { it.applies(s) }.map { t ->
                 @Composable {
                     val last = s.maintenanceDone[t.id]
                     val daysSince = last?.let { ((now - it) / DAY_MS).toInt() }
                     val doneRecently = daysSince != null && daysSince < t.intervalDays
                     ListItem(
                         leadingContent = { Checkbox(doneRecently, onCheckedChange = null) },
-                        headlineContent = { Text(t.name) },
+                        headlineContent = { Text(stringResource(t.name)) },
                         supportingContent = {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Every ${t.intervalDays} days · ${t.how}")
+                                Text(stringResource(R.string.care_every, t.intervalDays, stringResource(t.how)))
                                 when {
-                                    daysSince == null -> StatusBadge("Not logged", Tone.Info)
-                                    daysSince == 0 -> StatusBadge("Done today", Tone.Good)
-                                    daysSince < t.intervalDays - 7 -> StatusBadge("Next in ${t.intervalDays - daysSince} d", Tone.Good)
-                                    daysSince < t.intervalDays -> StatusBadge("Due in ${t.intervalDays - daysSince} d", Tone.Warn)
-                                    else -> StatusBadge("${daysSince - t.intervalDays} d late", Tone.Bad)
+                                    daysSince == null -> StatusBadge(stringResource(R.string.care_not_logged), Tone.Info)
+                                    daysSince == 0 -> StatusBadge(stringResource(R.string.care_done_today), Tone.Good)
+                                    daysSince < t.intervalDays - 7 -> StatusBadge(stringResource(R.string.care_next_in, t.intervalDays - daysSince), Tone.Good)
+                                    daysSince < t.intervalDays -> StatusBadge(stringResource(R.string.care_due_in, t.intervalDays - daysSince), Tone.Warn)
+                                    else -> StatusBadge(stringResource(R.string.care_late, daysSince - t.intervalDays), Tone.Bad)
                                 }
                             }
                         },
@@ -144,11 +180,22 @@ fun BatteryScreen(vm: MainViewModel, nav: Navigator) {
 
         NativeAdCard()
 
-        Banner(
-            if (health.calibrated) "Health is measured from your last backup test (${s.testMinutes} min at ${s.testLoadWatts} W)."
-            else "Health is estimated from battery age and the cycles in your outage log. Record a timed backup test for a measured value.",
-        )
-        Banner("Batteries last longest when they are not drained below ${s.dodPercent}% and are recharged fully after every outage.", Tone.Warn)
+        AppCard {
+            BodyMuted(
+                when {
+                    isGen -> stringResource(R.string.care_gen_note)
+                    health.calibrated -> stringResource(R.string.care_note_measured, s.testMinutes, s.testLoadWatts)
+                    else -> stringResource(R.string.care_note_estimated)
+                }
+            )
+            BodyMuted(
+                when (s.systemKind) {
+                    SystemKind.INVERTER -> stringResource(R.string.care_tip_inverter, s.dodPercent)
+                    SystemKind.GENERATOR -> stringResource(R.string.size_gen_safety)
+                    else -> stringResource(R.string.care_tip_lithium)
+                }
+            )
+        }
     }
 
     if (testing) {
@@ -171,22 +218,22 @@ private fun BackupTestDialog(defaultLoad: Int, onDismiss: () -> Unit, onSave: (I
     var watts by remember { mutableStateOf(defaultLoad.toDouble()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Timed backup test") },
+        title = { Text(stringResource(R.string.care_test)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Fully charge the battery, switch off the mains, run a steady known load and note how long until the inverter cuts off.")
-                NumberField("Load during test", watts, { watts = it }, Modifier.fillMaxWidth(), suffix = "W")
-                NumberField("Ran for", minutes, { minutes = it }, Modifier.fillMaxWidth(), suffix = "minutes")
+                Text(stringResource(R.string.care_test_steps))
+                NumberField(stringResource(R.string.care_test_load), watts, { watts = it }, Modifier.fillMaxWidth(), suffix = "W")
+                NumberField(stringResource(R.string.care_test_ran), minutes, { minutes = it }, Modifier.fillMaxWidth(), suffix = "min")
                 if (onClear != null) {
                     TextButton(onClick = onClear, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                        Text("Clear previous test result")
+                        Text(stringResource(R.string.care_test_clear))
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = minutes >= 1 && watts >= 1, onClick = { onSave(minutes.toInt(), watts.toInt()) }) { Text("Save") }
+            TextButton(enabled = minutes >= 1 && watts >= 1, onClick = { onSave(minutes.toInt(), watts.toInt()) }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

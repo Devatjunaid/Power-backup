@@ -39,8 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.powerbackup.app.R
 import com.powerbackup.app.data.Appliance
+import com.powerbackup.app.domain.Market
+import com.powerbackup.app.domain.PresetCategory
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
 import com.powerbackup.app.domain.Presets
@@ -69,52 +73,62 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
     val load by vm.loadSummary.collectAsState()
     var editing by remember { mutableStateOf<Appliance?>(null) }
     var adding by remember { mutableStateOf(false) }
-    val capacity = PowerCalc.inverterWattCapacity(s)
+    val capacity = PowerCalc.outputCapacityW(s)
+    val surgeCap = PowerCalc.surgeCapacityW(s)
 
-    AppScreen(title = "Calculate") {
+    AppScreen(title = stringResource(R.string.tab_calculate)) {
         CalcTabs(0, nav)
 
         HeroCard {
             Row {
-                HeroStat("On backup (${load.onBackupCount} of ${load.totalCount})", "${load.backupWatts} W", Modifier.weight(1f), big = true, valueColor = AppTheme.colors.heroAccent)
-                HeroStat("Est. backup time", Fmt.hours(PowerCalc.backupHours(s, load.backupWatts)), Modifier.weight(1f), big = true)
+                HeroStat(stringResource(R.string.loads_on_backup, load.onBackupCount, load.totalCount), "${load.backupWatts} W", Modifier.weight(1f), big = true, valueColor = AppTheme.colors.heroAccent)
+                HeroStat(stringResource(R.string.loads_est_backup), if (s.hasInverter) Fmt.hours(PowerCalc.backupHours(s, load.backupWatts)) else "–", Modifier.weight(1f), big = true)
             }
             Row {
-                HeroStat("Peak incl. motor start", "${load.peakWatts} W", Modifier.weight(1f))
-                HeroStat("Daily use (all loads)", "${Fmt.num(load.dailyWh / 1000, 2)} kWh", Modifier.weight(1f))
+                HeroStat(stringResource(R.string.loads_peak), "${load.peakWatts} W", Modifier.weight(1f))
+                HeroStat(stringResource(R.string.loads_daily), "${Fmt.num(load.dailyWh / 1000, 2)} kWh", Modifier.weight(1f))
             }
-            val frac = if (capacity > 0) load.backupWatts / capacity.toFloat() else 0f
-            val surgeOk = load.peakWatts <= capacity * 2
-            Row {
-                Text("Fits your ${s.inverterVa} VA inverter?", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted, modifier = Modifier.weight(1f))
-                Text(
-                    "${(frac * 100).toInt()}% of $capacity W · " + when {
-                        frac > 1f -> "overloaded"
-                        !surgeOk -> "surge too high"
-                        frac > 0.8f -> "tight"
-                        else -> "OK"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                )
+            if (s.hasInverter) {
+                val frac = if (capacity > 0) load.backupWatts / capacity.toFloat() else 0f
+                Row {
+                    Text(stringResource(R.string.loads_fits), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.onHeroMuted, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(
+                            R.string.loads_fit_value, (frac * 100).toInt(), capacity,
+                            stringResource(
+                                when {
+                                    frac > 1f -> R.string.fit_overloaded
+                                    load.peakWatts > surgeCap -> R.string.fit_surge
+                                    frac > 0.8f -> R.string.fit_tight
+                                    else -> R.string.fit_ok
+                                }
+                            ),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Meter(frac, fill = if (frac > 0.8f) AppTheme.colors.chartHighlight else AppTheme.colors.heroAccent)
             }
-            Meter(frac, fill = if (frac > 0.8f) AppTheme.colors.chartHighlight else AppTheme.colors.heroAccent)
         }
 
-        SectionTitle("Your appliances")
-        BodyMuted("The switch marks what runs on backup. Tap a row to edit it.")
+        SectionTitle(stringResource(R.string.loads_yours))
+        BodyMuted(stringResource(R.string.loads_hint))
         Card(
             modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             if (appliances.isEmpty()) {
-                Text("No appliances yet. Add what you run during an outage.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                Text(stringResource(R.string.loads_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             }
             appliances.forEachIndexed { i, a ->
                 if (i > 0) Hairline(Modifier.padding(horizontal = 16.dp))
                 ListItem(
                     headlineContent = { Text(if (a.quantity > 1) "${a.name} × ${a.quantity}" else a.name) },
                     supportingContent = {
-                        Text("${a.totalWatts} W · ${Fmt.num(a.hoursPerDay)} h/day" + if (a.surgeFactor > 1) " · ${Fmt.num(a.surgeFactor)}× surge" else "")
+                        Text(
+                            stringResource(R.string.loads_row, a.totalWatts, Fmt.num(a.hoursPerDay)) +
+                                if (a.surgeFactor > 1) " · " + stringResource(R.string.loads_row_surge, Fmt.num(a.surgeFactor)) else ""
+                        )
                     },
                     trailingContent = {
                         Switch(checked = a.onBackup, onCheckedChange = { vm.updateAppliance(a.copy(onBackup = it)) })
@@ -126,15 +140,16 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SecondaryButton("Add appliance", { adding = true }, Modifier.weight(1f), icon = Icons.Outlined.Add)
-            TonalButton("Stretch", { nav.open(Routes.PLANNER) }, Modifier.weight(1f), icon = Icons.Outlined.PowerOff)
+            SecondaryButton(stringResource(R.string.loads_add), { adding = true }, Modifier.weight(1f), icon = Icons.Outlined.Add)
+            TonalButton(stringResource(R.string.loads_stretch), { nav.open(Routes.PLANNER) }, Modifier.weight(1f), icon = Icons.Outlined.PowerOff)
         }
-        PrimaryButton("Size my inverter & battery", { nav.switchTo(Routes.SIZING) }, Modifier.fillMaxWidth(), amber = true, icon = Icons.AutoMirrored.Filled.ArrowForward)
+        PrimaryButton(stringResource(R.string.loads_size_next), { nav.switchTo(Routes.SIZING) }, Modifier.fillMaxWidth(), amber = true, icon = Icons.AutoMirrored.Filled.ArrowForward)
     }
 
     if (adding || editing != null) {
         ApplianceDialog(
             initial = editing,
+            market = s.region.market,
             onDismiss = { adding = false; editing = null },
             onSave = { a ->
                 if (editing == null) vm.addAppliance(a) else vm.updateAppliance(a)
@@ -146,51 +161,54 @@ fun LoadsScreen(vm: MainViewModel, nav: Navigator) {
 }
 
 @Composable
-private fun ApplianceDialog(initial: Appliance?, onDismiss: () -> Unit, onSave: (Appliance) -> Unit, onDelete: (() -> Unit)?) {
+private fun ApplianceDialog(initial: Appliance?, market: Market, onDismiss: () -> Unit, onSave: (Appliance) -> Unit, onDelete: (() -> Unit)?) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var watts by remember { mutableStateOf((initial?.watts ?: 0).toDouble()) }
     var qty by remember { mutableStateOf((initial?.quantity ?: 1).toDouble()) }
     var hours by remember { mutableStateOf(initial?.hoursPerDay ?: 4.0) }
     var surge by remember { mutableStateOf(initial?.surgeFactor ?: 1.0) }
     var category by remember { mutableStateOf(0) }
+    val groups = remember(market) { Presets.forMarket(market) }
+    val categories = remember(groups) { PresetCategory.entries.filter { it in groups } }
     // Bumping this re-creates the number fields so preset values show up.
     var presetKey by remember { mutableStateOf(0) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add appliance" else "Edit appliance") },
+        title = { Text(stringResource(if (initial == null) R.string.loads_add else R.string.loads_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (initial == null) {
-                    Text("Pick a preset", style = MaterialTheme.typography.titleSmall)
-                    Pills(Presets.categories, category) { category = it }
+                    Text(stringResource(R.string.loads_pick_preset), style = MaterialTheme.typography.titleSmall)
+                    Pills(categories.map { stringResource(it.label) }, category) { category = it }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Presets.all.filter { it.category == Presets.categories[category] }.forEach { p ->
-                            Pill("${p.name} · ${p.watts} W", p.name == name) {
-                                name = p.name; watts = p.watts.toDouble(); hours = p.hours; surge = p.surge; presetKey++
+                        groups[categories[category]].orEmpty().forEach { p ->
+                            val label = stringResource(p.name)
+                            Pill("$label · ${p.watts} W", label == name) {
+                                name = label; watts = p.watts.toDouble(); hours = p.hours; surge = p.surge; presetKey++
                             }
                         }
                     }
                 }
-                OutlinedTextField(name, { name = it.take(40) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium)
+                OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.field_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium)
                 androidx.compose.runtime.key(presetKey) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumberField("Watts", watts, { watts = it }, Modifier.weight(1f), suffix = "W")
-                        NumberField("Qty", qty, { qty = it }, Modifier.weight(1f))
+                        NumberField(stringResource(R.string.field_watts), watts, { watts = it }, Modifier.weight(1f), suffix = "W")
+                        NumberField(stringResource(R.string.field_qty), qty, { qty = it }, Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumberField("Hours/day", hours, { hours = it }, Modifier.weight(1f), decimals = true)
-                        NumberField("Start surge", surge, { surge = it }, Modifier.weight(1f), suffix = "×", decimals = true)
+                        NumberField(stringResource(R.string.field_hours_day), hours, { hours = it }, Modifier.weight(1f), decimals = true)
+                        NumberField(stringResource(R.string.field_start_surge), surge, { surge = it }, Modifier.weight(1f), suffix = "×", decimals = true)
                     }
                 }
-                BodyMuted("Surge: motors (fridge, pump, cooler) briefly draw 2–3× at start-up. Leave 1 for others.")
+                BodyMuted(stringResource(R.string.loads_surge_hint))
                 if (onDelete != null) {
                     TextButton(
                         onClick = onDelete, modifier = Modifier.heightIn(min = 44.dp),
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     ) {
                         Icon(Icons.Outlined.Delete, contentDescription = null)
-                        Text("  Delete appliance")
+                        Text("  " + stringResource(R.string.loads_delete))
                     }
                 }
             }
@@ -210,8 +228,8 @@ private fun ApplianceDialog(initial: Appliance?, onDismiss: () -> Unit, onSave: 
                         )
                     )
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

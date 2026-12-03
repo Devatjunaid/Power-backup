@@ -1,0 +1,41 @@
+<resources>
+    <string name="solar_title">Solar size</string>
+    <string name="solar_sub">Size panels for your loads</string>
+    <string name="solar_sunshine">Sunshine where you live</string>
+    <string name="solar_psh">Peak sun hours per day</string>
+    <string name="solar_psh_hint">Peak sun hours are hours of full-strength sunlight per day, averaged over the year. City figures are approximate.</string>
+    <string name="solar_goal_title">What should solar do?</string>
+    <string name="solar_goal_recharge">Recharge my backup</string>
+    <string name="solar_goal_recharge_sub">Free recharge after every outage</string>
+    <string name="solar_goal_day">Daytime loads and recharge</string>
+    <string name="solar_goal_day_sub">Also cuts part of the daytime bill</string>
+    <string name="solar_goal_all">Cover my whole day</string>
+    <string name="solar_goal_all_sub">All %1$d appliances</string>
+    <string name="solar_panel_size">Panel size</string>
+    <string name="solar_hybrid">Hybrid</string>
+    <string name="solar_off_grid">Off-grid</string>
+    <string name="solar_on_grid">Grid-tied</string>
+    <string name="solar_array">%1$s kWp array · needs at least %2$d W</string>
+    <string name="solar_generation">Generation / day</string>
+    <string name="solar_roof">Roof area</string>
+    <string name="solar_controller">Charge controller</string>
+    <string name="solar_voltage">System voltage</string>
+    <string name="solar_note_on_grid">Grid-tied systems without a battery cut your bill but switch off during outages for safety.</string>
+    <string name="solar_note_station">Check your power station’s solar input limits (volts and watts) and split the panels into strings that fit.</string>
+    <string name="solar_note_home">Your installer will match the array to the battery’s hybrid inverter.</string>
+    <string name="solar_note_generator">Solar with a battery can cut how often the generator has to run.</string>
+    <string name="solar_note_none">This array suits a %1$d V battery bank with a hybrid inverter or MPPT charge controller.</string>
+    <string name="solar_note_match">Matches your %1$d V battery bank. A standalone MPPT controller or a hybrid inverter works.</string>
+    <string name="solar_note_mismatch">Your battery bank is %1$d V. This array suits a %2$d V hybrid inverter with built-in MPPT, or more batteries in series.</string>
+    <string name="solar_savings">Savings</string>
+    <string name="solar_units_offset">Grid energy offset / month</string>
+    <string name="solar_system_cost">System price</string>
+    <string name="solar_saving_month">Estimated saving / month</string>
+    <string name="solar_saving_year">Estimated saving / year</string>
+    <string name="solar_payback">Pays for itself in</string>
+    <string name="solar_years">%1$s years</string>
+    <string name="solar_enter_cost">Enter the system price to see the payback time.</string>
+    <string name="solar_enter_tariff">Enter your electricity price to see savings.</string>
+    <string name="solar_tip">Face panels toward the equator, tilted at roughly your latitude, and keep them out of shade between 9 AM and 3 PM. Shade on one panel cuts the output of the whole string.</string>
+    <string name="solar_losses" formatted="false">Estimates allow 25% for losses from heat, dust and wiring. Get a site survey before you buy.</string>
+</resources>

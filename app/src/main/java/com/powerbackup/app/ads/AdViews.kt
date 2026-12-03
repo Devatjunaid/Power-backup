@@ -97,14 +97,14 @@ private fun bind(view: NativeAdView, ad: NativeAd) {
         visibility = if (ad.body.isNullOrBlank()) View.GONE else View.VISIBLE
     }
     (view.callToActionView as Button).apply {
-        text = ad.callToAction ?: "Open"
+        text = ad.callToAction ?: view.context.getString(R.string.ad_open)
         visibility = if (ad.callToAction.isNullOrBlank()) View.GONE else View.VISIBLE
     }
     (view.iconView as ImageView).apply {
         setImageDrawable(ad.icon?.drawable)
         visibility = if (ad.icon == null) View.GONE else View.VISIBLE
     }
-    (view.advertiserView as TextView).text = ad.advertiser ?: "Sponsored"
+    (view.advertiserView as TextView).text = ad.advertiser ?: view.context.getString(R.string.ad_sponsored)
     view.mediaView?.mediaContent = ad.mediaContent
     view.setNativeAd(ad)
 }

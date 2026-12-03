@@ -85,6 +85,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.powerbackup.app.R
 import com.powerbackup.app.ui.theme.AppTheme
 import com.powerbackup.app.ui.theme.NumberStyle
 
@@ -111,7 +113,7 @@ fun AppScreen(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
                     }
                 },
                 actions = actions,
@@ -271,7 +273,8 @@ fun NumberField(
         value = text,
         onValueChange = { raw ->
             var dotSeen = false
-            val clean = raw.filter {
+            // Many locales type a comma as the decimal separator.
+            val clean = raw.replace(',', '.').filter {
                 when {
                     it.isDigit() -> true
                     decimals && it == '.' && !dotSeen -> { dotSeen = true; true }
@@ -430,10 +433,10 @@ fun RewardGateDialog(feature: String, description: String, onWatch: () -> Unit, 
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.PlayCircle, contentDescription = null) },
-        title = { Text("Unlock $feature") },
-        text = { Text("$description\n\nWatch a short video ad to unlock it now.") },
-        confirmButton = { Button(onClick = onWatch) { Text("Watch ad") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
+        title = { Text(stringResource(R.string.reward_title, feature)) },
+        text = { Text(description + "\n\n" + stringResource(R.string.reward_body)) },
+        confirmButton = { Button(onClick = onWatch) { Text(stringResource(R.string.reward_watch)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.not_now)) } },
     )
 }
 
@@ -467,3 +470,24 @@ fun BodyMuted(text: String, modifier: Modifier = Modifier) =
 
 @Composable
 fun Bold(text: String) = Text(text, fontWeight = FontWeight.SemiBold)
+
+/** Row in a [ListCard] that opens another screen: icon badge, title, one line of detail. */
+@Composable
+fun NavRow(icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+        leadingContent = { IconBadge(icon, size = 36.dp) },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        colors = TransparentListItem,
+        modifier = Modifier.clickableRow(onClick),
+    )
+}
+
+/** Caption above a group of fields inside a card. */
+@Composable
+fun FieldLabel(text: String) =
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+fun CardTitle(text: String) = Text(text, style = MaterialTheme.typography.titleSmall)

@@ -1,0 +1,147 @@
+<resources>
+    <string name="calc_loads">Loads</string>
+    <string name="calc_size">Size</string>
+    <string name="calc_runtime">Runtime</string>
+    <string name="calc_costs">Costs</string>
+
+    <!-- Loads -->
+    <string name="loads_on_backup">On backup (%1$d of %2$d)</string>
+    <string name="loads_est_backup">Est. backup time</string>
+    <string name="loads_peak">Peak incl. motor start</string>
+    <string name="loads_daily">Daily use (all loads)</string>
+    <string name="loads_fits">Fits your system?</string>
+    <string name="loads_fit_value">%1$d%% of %2$d W · %3$s</string>
+    <string name="fit_overloaded">overloaded</string>
+    <string name="fit_surge">start-up surge too high</string>
+    <string name="fit_tight">tight</string>
+    <string name="fit_ok">OK</string>
+    <string name="loads_yours">Your appliances</string>
+    <string name="loads_hint">The switch marks what runs on backup. Tap a row to edit it.</string>
+    <string name="loads_empty">No appliances yet. Add what you run during an outage.</string>
+    <string name="loads_row">%1$d W · %2$s h/day</string>
+    <string name="loads_row_surge">%1$s× surge</string>
+    <string name="loads_add">Add appliance</string>
+    <string name="loads_edit">Edit appliance</string>
+    <string name="loads_stretch">Stretch</string>
+    <string name="loads_size_next">Size a backup system</string>
+    <string name="loads_pick_preset">Pick a preset</string>
+    <string name="loads_surge_hint">Surge: motors (fridge, pump, compressor) briefly draw 2 to 3 times their rating when they start. Leave 1 for everything else.</string>
+    <string name="loads_delete">Delete appliance</string>
+    <string name="field_name">Name</string>
+    <string name="field_watts">Watts</string>
+    <string name="field_qty">Qty</string>
+    <string name="field_hours_day">Hours/day</string>
+    <string name="field_start_surge">Start surge</string>
+
+    <!-- Size -->
+    <string name="size_load_from">Backup load (from Loads)</string>
+    <string name="size_edit_loads">Edit loads</string>
+    <string name="size_system_type">System type</string>
+    <string name="size_hours_wanted">Backup I want</string>
+    <string name="size_chemistry">Battery chemistry</string>
+    <string name="size_recommended">Recommended system</string>
+    <string name="size_inverter_line">%1$d VA pure sine inverter</string>
+    <string name="size_inverter_min">Needs at least %1$d VA</string>
+    <string name="size_yours_enough">your %1$d VA is enough</string>
+    <string name="size_yours_small">your %1$d VA is too small</string>
+    <string name="size_battery_line">%1$d × %2$d Ah %3$s</string>
+    <string name="size_battery_sub">%1$d V system · %2$s Wh · %3$s</string>
+    <string name="size_dc_current">DC current</string>
+    <string name="size_cable">Battery cable</string>
+    <string name="size_fuse">DC fuse</string>
+    <string name="size_high_current">%1$s A is more than one battery cable should carry. Use %2$d parallel runs, or better, a higher-voltage system or several smaller inverters. Have an electrician design this one.</string>
+    <string name="size_current_gives">Your current system gives about %1$s at this load.</string>
+    <string name="size_gap">To reach %1$d h you need roughly %2$s Wh more storage.</string>
+    <string name="size_meets">That already meets your %1$d h target.</string>
+    <string name="size_how">How this was calculated</string>
+    <string name="size_step1">Inverter VA = %1$d W ÷ power factor %2$s × %3$d%% headroom = %4$d VA</string>
+    <string name="size_step2">Energy needed = %1$d W × %2$d h = %3$s Wh</string>
+    <string name="size_step3">Battery = energy ÷ (usable depth %1$d%% × efficiency %2$d%%) = %3$s Wh</string>
+    <string name="size_step4" formatted="false">Rounded up to the nearest standard battery size. Cable and fuse are for short copper runs at 125% of the DC current.</string>
+    <string name="size_defaults_hint">Change these assumptions under More → Calculation defaults.</string>
+    <string name="size_share_pdf">Share PDF</string>
+    <string name="size_pdf_feature">PDF plan</string>
+    <string name="size_pdf_desc">A printable inverter and battery plan with cable and fuse sizes to show your installer.</string>
+    <string name="size_station_line">%1$s power station</string>
+    <string name="size_home_line">%1$s home battery (usable)</string>
+    <string name="size_storage_need">Needs at least %1$s Wh</string>
+    <string name="size_min_output">Rated output, at least</string>
+    <string name="size_min_surge">Surge, at least</string>
+    <string name="size_surge_note">Your loads can peak at %1$s W when motors start. Check the surge rating before you buy.</string>
+    <string name="size_step_station">Capacity = energy ÷ 85%% inverter efficiency = %1$s Wh, rounded up to a common size</string>
+    <string name="size_step_home">Usable capacity = energy ÷ 90%% round-trip efficiency = %1$s Wh</string>
+    <string name="size_step_output">Output is your running load plus a margin; surge covers motors starting.</string>
+    <string name="size_station_tip">Pick a LiFePO4 model with pure sine output. Most can be expanded with extra batteries and recharged from solar panels.</string>
+    <string name="size_home_tip">A home battery needs an installer and a transfer switch or backup gateway so it can power the house during an outage.</string>
+    <string name="size_gen_line">%1$s W generator</string>
+    <string name="size_gen_sub">Starting watts at least %1$s W · %2$s</string>
+    <string name="size_gen_fuel">%1$s of fuel for %2$d h</string>
+    <string name="size_gen_rate">About %1$s per hour at your load</string>
+    <string name="size_gen_cost_period">Fuel for %1$d h</string>
+    <string name="size_gen_cost_hour">Fuel per hour</string>
+    <string name="size_gen_safety">Run a generator outdoors only, at least 6 m (20 ft) from doors and windows. Exhaust contains carbon monoxide, which kills without warning.</string>
+    <string name="size_step_gen1">Running watts at least your load (%1$d W) plus 25%%, and starting watts above your peak of %2$s W</string>
+    <string name="size_step_gen2">Fuel use is modelled from the generator’s size: small generators burn a lot of fuel even at light load.</string>
+    <string name="size_step_gen3">Fuel type: %1$s. Change it on the Runtime tab or in My system.</string>
+    <string name="size_gen_tip">Inverter generators are quieter and use less fuel at light load, and their clean power suits electronics. Connect to house wiring only through a transfer switch.</string>
+
+    <!-- Runtime -->
+    <string name="runtime_load">Load</string>
+    <string name="runtime_backup_time">Backup time</string>
+    <string name="runtime_per_tank">Runtime per tank</string>
+    <string name="runtime_overloaded">Overloaded</string>
+    <string name="runtime_realistic">Realistic at this draw</string>
+    <string name="runtime_fuel_hour">Fuel per hour</string>
+    <string name="runtime_note_inverter">Batteries give less than their rated Ah when drained fast (the Peukert effect), lead-acid most of all. Plan around the lower number.</string>
+    <string name="runtime_note_station" formatted="false">Uses 85% of the rated capacity to allow for inverter losses. Low loads like a router may waste a little more.</string>
+    <string name="runtime_note_home" formatted="false">Uses 90% of the usable capacity for inverter losses. Any backup reserve you set in the battery app reduces this further.</string>
+    <string name="runtime_note_generator">Estimated from the tank size and fuel use at this load. Real use varies with altitude, heat and the generator’s condition.</string>
+    <string name="runtime_by_load">Runtime at different loads</string>
+    <string name="runtime_tank_size">tank</string>
+    <string name="runtime_cost_hour">fuel cost per hour</string>
+    <string name="runtime_recharge_amps">full recharge at %1$d A</string>
+    <string name="runtime_recharge_watts">full recharge at %1$d W</string>
+    <string name="runtime_usable">usable energy</string>
+    <string name="runtime_fuel_hint">Fuel at full load is on the spec sheet. Leave it at 0 to estimate it from the generator size and fuel.</string>
+    <string name="field_battery">Battery</string>
+    <string name="field_volts">Volts</string>
+    <string name="field_count">Count</string>
+    <string name="field_usable_depth">Usable depth</string>
+    <string name="field_inverter_eff">Inverter eff.</string>
+    <string name="field_fuel_price">Fuel price</string>
+
+    <!-- Costs -->
+    <string name="costs_title">Running costs</string>
+    <string name="costs_price">Electricity price</string>
+    <string name="field_currency">Currency</string>
+    <string name="field_tariff">Price</string>
+    <string name="costs_tou">Peak and off-peak rates</string>
+    <string name="costs_tou_sub">For time-of-use or day/night tariffs</string>
+    <string name="field_peak_rate">Peak price</string>
+    <string name="field_off_peak_rate">Off-peak price</string>
+    <string name="costs_peak_share">Share of use at peak times</string>
+    <string name="costs_monthly_bill">Monthly cost per appliance</string>
+    <string name="costs_enter_price">Enter your electricity price to see what each appliance costs to run.</string>
+    <string name="costs_kwh_month">%1$s kWh / month</string>
+    <string name="costs_bill_note">Energy charges only, from the hours per day in your load list. Fixed fees and taxes are not included.</string>
+    <string name="costs_backup_title">Cost of backup power</string>
+    <string name="costs_backup_sub">Running %1$d W through a month of outages</string>
+    <string name="field_outage_hours">Outage hours per month</string>
+    <string name="costs_generator">Generator</string>
+    <string name="costs_generator_fuel">Generator burns about %1$s</string>
+    <string name="costs_battery_grid">Battery, recharged from the grid</string>
+    <string name="costs_battery_solar">Battery, recharged by solar</string>
+    <string name="costs_need_prices">Enter both the electricity and fuel price for a full comparison.</string>
+    <string name="costs_upfront">Purchase prices (optional)</string>
+    <string name="field_battery_price">Battery system</string>
+    <string name="field_generator_price">Generator</string>
+    <string name="costs_break_even">Battery pays back its extra price in</string>
+    <string name="costs_months">%1$s months</string>
+    <string name="costs_no_break_even">At these prices the battery doesn’t pay back its extra cost through lower running costs.</string>
+    <string name="costs_shift_title">Charge off-peak, use at peak</string>
+    <string name="costs_shift_sub">Charging the battery at night and running the house from it at peak times saves money, while a reserve stays ready for outages.</string>
+    <string name="costs_reserve">Keep for outages</string>
+    <string name="costs_shift_kwh">Shifted per day</string>
+    <string name="costs_shift_saving">Saving per month</string>
+    <string name="costs_shift_need_rates">Set a peak price higher than the off-peak price to see the saving.</string>
+</resources>

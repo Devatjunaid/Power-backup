@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.powerbackup.app.PowerBackupApp
+import com.powerbackup.app.R
+import com.powerbackup.app.ui.Routes
 import com.powerbackup.app.data.ScheduledCut
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
@@ -83,13 +85,16 @@ class ReminderReceiver : BroadcastReceiver() {
                     // Realistic (Peukert-adjusted) runtime, so the reminder doesn't promise more than the battery gives.
                     val backup = PowerCalc.realisticHours(s, load)
                     val cutHours = length / 60.0
-                    val verdict = if (s.warnBackupShort && backup < cutHours)
-                        "Backup (~${Fmt.hours(backup)}) won't last — switch off heavy loads."
-                    else "Your backup (~${Fmt.hours(backup)}) should cover it."
+                    val verdict = when {
+                        !s.hasInverter || load <= 0 -> ""
+                        s.warnBackupShort && backup < cutHours -> app.getString(R.string.notif_reminder_short, Fmt.hours(backup))
+                        else -> app.getString(R.string.notif_reminder_ok, Fmt.hours(backup))
+                    }
                     Notifications.post(
                         app, Notifications.ID_REMINDER, Notifications.CHANNEL_REMINDERS,
-                        "Power cut at ${Fmt.time(start)}",
-                        "Scheduled for ${Fmt.hours(cutHours)}. Charge phones and fill water now. $verdict",
+                        app.getString(R.string.notif_reminder_title, Fmt.time(start)),
+                        app.getString(R.string.notif_reminder_body, Fmt.hours(cutHours), verdict).trim(),
+                        if (s.warnBackupShort && backup < cutHours) Routes.PLANNER else Routes.PREP,
                     )
                 }
                 ReminderScheduler.reschedule(app)

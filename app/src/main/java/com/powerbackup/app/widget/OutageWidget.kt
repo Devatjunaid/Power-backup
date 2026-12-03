@@ -40,21 +40,21 @@ object OutageWidget {
 
         if (open == null) {
             v.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg)
-            v.setTextViewText(R.id.widget_status, "● Grid ON")
+            v.setTextViewText(R.id.widget_status, context.getString(R.string.status_grid_on))
             v.setTextColor(R.id.widget_status, ContextCompat.getColor(context, R.color.widget_good))
             v.setViewVisibility(R.id.widget_timer, View.GONE)
             v.setViewVisibility(R.id.widget_big, View.VISIBLE)
-            v.setTextViewText(R.id.widget_big, Fmt.hours(st.fullHours))
+            v.setTextViewText(R.id.widget_big, if (st.settings.hasInverter && st.loadWatts > 0) Fmt.hours(st.fullHours) else "–")
             v.setTextColor(R.id.widget_big, ContextCompat.getColor(context, R.color.widget_accent))
-            v.setTextViewText(R.id.widget_sub, if (st.loadWatts > 0) "backup at ${st.loadWatts} W" else "add loads in the app")
+            v.setTextViewText(R.id.widget_sub, if (st.loadWatts > 0) context.getString(R.string.widget_backup_at, st.loadWatts) else context.getString(R.string.widget_add_loads))
             v.setTextColor(R.id.widget_sub, ContextCompat.getColor(context, R.color.widget_muted))
-            v.setTextViewText(R.id.widget_action, "Power went out")
+            v.setTextViewText(R.id.widget_action, context.getString(R.string.outages_start))
             v.setInt(R.id.widget_action, "setBackgroundResource", R.drawable.widget_button_outage)
             v.setTextColor(R.id.widget_action, ContextCompat.getColor(context, android.R.color.white))
         } else {
             val now = System.currentTimeMillis()
             v.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_outage)
-            v.setTextViewText(R.id.widget_status, "● Outage since ${Fmt.time(open.startMillis)}")
+            v.setTextViewText(R.id.widget_status, context.getString(R.string.outages_since, Fmt.time(open.startMillis)))
             v.setTextColor(R.id.widget_status, ContextCompat.getColor(context, R.color.widget_on_outage_muted))
             v.setViewVisibility(R.id.widget_big, View.GONE)
             v.setViewVisibility(R.id.widget_timer, View.VISIBLE)
@@ -63,13 +63,13 @@ object OutageWidget {
             v.setTextViewText(
                 R.id.widget_sub,
                 when {
-                    st.loadWatts <= 0 -> "no loads on backup"
-                    runOut == null || runOut <= now -> "backup estimate used up"
-                    else -> "backup until ~${Fmt.time(runOut)}"
+                    st.loadWatts <= 0 -> context.getString(R.string.widget_no_loads)
+                    runOut == null || runOut <= now -> context.getString(R.string.widget_used_up)
+                    else -> context.getString(R.string.widget_until, Fmt.time(runOut))
                 },
             )
             v.setTextColor(R.id.widget_sub, ContextCompat.getColor(context, R.color.widget_on_outage_muted))
-            v.setTextViewText(R.id.widget_action, "Power is back")
+            v.setTextViewText(R.id.widget_action, context.getString(R.string.outages_power_back))
             v.setInt(R.id.widget_action, "setBackgroundResource", R.drawable.widget_button_light)
             v.setTextColor(R.id.widget_action, ContextCompat.getColor(context, R.color.widget_outage_ink))
         }

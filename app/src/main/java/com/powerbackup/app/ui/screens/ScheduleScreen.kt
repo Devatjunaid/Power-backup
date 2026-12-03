@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powerbackup.app.ads.NativeAdCard
 import com.powerbackup.app.data.ScheduledCut
+import com.powerbackup.app.R
+import androidx.compose.ui.res.stringResource
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.PowerCalc
 import com.powerbackup.app.ui.MainViewModel
@@ -94,7 +96,7 @@ fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
     val gridColor = AppTheme.colors.goodContainer
     val cutColor = MaterialTheme.colorScheme.primary
 
-    AppScreen(title = "Schedule", subtitle = "Weekly load-shedding cuts for your area", onBack = { nav.back() }) {
+    AppScreen(title = stringResource(R.string.schedule_title), subtitle = stringResource(R.string.schedule_sub), onBack = { nav.back() }) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             week.forEachIndexed { i, d ->
                 val sel = i == selected
@@ -130,24 +132,24 @@ fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
                 spill.forEach { bar(0, it.endMinute - 1440) }
             }
             Row {
-                listOf("12 AM", "6 AM", "12 PM", "6 PM", "12 AM").forEach {
+                listOf(0, 6, 12, 18, 0).map { Fmt.hourLabel(it) }.forEach {
                     Text(it, style = NumberStyle.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(gridColor))
-                    BodyMuted("  Grid expected")
+                    BodyMuted(stringResource(R.string.schedule_grid_expected), Modifier.padding(start = 6.dp))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(cutColor))
-                    BodyMuted("  Scheduled cut")
+                    BodyMuted(stringResource(R.string.schedule_cut), Modifier.padding(start = 6.dp))
                 }
             }
         }
 
         if (dayCuts.isEmpty()) {
-            AppCard { BodyMuted("No cuts start on ${Fmt.day(day)}.") }
+            AppCard { BodyMuted(stringResource(R.string.schedule_none_on, Fmt.day(day))) }
         }
         if (dayCuts.isNotEmpty()) {
             Card(
@@ -161,34 +163,34 @@ fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
                         headlineContent = { Text("${Fmt.minuteOfDay(c.startMinute)} – ${Fmt.minuteOfDay(c.endMinute)}") },
                         supportingContent = {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("${Fmt.hours(c.lengthMinutes / 60.0)} · every ${day.dayOfWeek.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])}")
-                                if (short > 0) StatusBadge("Short by ${Fmt.hours(short / 60.0)}", Tone.Bad) else StatusBadge("Backup covers it", Tone.Good)
+                                Text(stringResource(R.string.schedule_every, Fmt.hours(c.lengthMinutes / 60.0), day.dayOfWeek.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])))
+                                if (short > 0) StatusBadge(stringResource(R.string.schedule_short_by, Fmt.hours(short / 60.0)), Tone.Bad) else StatusBadge(stringResource(R.string.schedule_covered), Tone.Good)
                             }
                         },
                         trailingContent = {
-                            IconButton(onClick = { vm.deleteCut(c) }) { Icon(Icons.Outlined.Delete, contentDescription = "Delete cut") }
+                            IconButton(onClick = { vm.deleteCut(c) }) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete)) }
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
                 }
             }
         }
-        SecondaryButton("Add a scheduled cut", { adding = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Add)
+        SecondaryButton(stringResource(R.string.schedule_add), { adding = true }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Add)
 
         NativeAdCard()
 
         ListCard(
-            title = "Alerts",
+            title = stringResource(R.string.schedule_alerts),
             rows = listOf<@Composable () -> Unit>(
-                { ToggleRow("Remind me before a cut", "Charge phones, fill water", s.notifications) { on -> if (on) askNotify() else vm.setNotifications(false) } },
+                { ToggleRow(stringResource(R.string.schedule_remind), stringResource(R.string.schedule_remind_sub), s.notifications) { on -> if (on) askNotify() else vm.setNotifications(false) } },
                 {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Remind me", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.schedule_remind_when), style = MaterialTheme.typography.bodyLarge)
                         val opts = listOf(5, 15, 30, 60)
-                        Pills(opts.map { "$it min before" }, opts.indexOf(s.reminderMinutes)) { vm.setReminderMinutes(opts[it]) }
+                        Pills(opts.map { stringResource(R.string.schedule_min_before, it) }, opts.indexOf(s.reminderMinutes)) { vm.setReminderMinutes(opts[it]) }
                     }
                 },
-                { ToggleRow("Warn if backup won’t last", "Suggests switching off heavy loads", s.warnBackupShort) { on -> vm.updateSettings { it.copy(warnBackupShort = on) } } },
+                { ToggleRow(stringResource(R.string.schedule_warn), stringResource(R.string.schedule_warn_sub), s.warnBackupShort) { on -> vm.updateSettings { it.copy(warnBackupShort = on) } } },
             ),
         )
     }
@@ -204,16 +206,17 @@ fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
 
 @Composable
 private fun AddCutDialog(defaultDay: Int, onDismiss: () -> Unit, onAdd: (List<ScheduledCut>) -> Unit) {
-    val start = rememberTimePickerState(initialHour = 18, initialMinute = 0, is24Hour = false)
-    val end = rememberTimePickerState(initialHour = 19, initialMinute = 0, is24Hour = false)
+    val is24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
+    val start = rememberTimePickerState(initialHour = 18, initialMinute = 0, is24Hour = is24)
+    val end = rememberTimePickerState(initialHour = 19, initialMinute = 0, is24Hour = is24)
     var days by remember { mutableStateOf(setOf(defaultDay)) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add scheduled cut") },
+        title = { Text(stringResource(R.string.schedule_add)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Repeats on", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.schedule_repeats), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     DayOfWeek.entries.forEach { d ->
                         FilterChip(
@@ -224,14 +227,14 @@ private fun AddCutDialog(defaultDay: Int, onDismiss: () -> Unit, onAdd: (List<Sc
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { days = (1..7).toSet() }) { Text("Every day") }
-                    TextButton(onClick = { days = (1..5).toSet() }) { Text("Weekdays") }
+                    TextButton(onClick = { days = (1..7).toSet() }) { Text(stringResource(R.string.schedule_every_day)) }
+                    TextButton(onClick = { days = (1..5).toSet() }) { Text(stringResource(R.string.schedule_weekdays)) }
                 }
-                Text("Starts", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.schedule_starts), style = MaterialTheme.typography.titleSmall)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimeInput(state = start) }
-                Text("Ends", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.schedule_ends), style = MaterialTheme.typography.titleSmall)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimeInput(state = end) }
-                BodyMuted("If it ends after midnight, it is saved as running into the next day.")
+                BodyMuted(stringResource(R.string.schedule_midnight))
             }
         },
         confirmButton = {
@@ -240,8 +243,8 @@ private fun AddCutDialog(defaultDay: Int, onDismiss: () -> Unit, onAdd: (List<Sc
                 var e = end.hour * 60 + end.minute
                 if (e <= s) e += 1440
                 onAdd(days.sorted().map { ScheduledCut(dayOfWeek = it, startMinute = s, endMinute = e) })
-            }) { Text("Add") }
+            }) { Text(stringResource(R.string.add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

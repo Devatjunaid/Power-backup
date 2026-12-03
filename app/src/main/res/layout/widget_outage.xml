@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="● Grid ON"
+        android:text="@string/status_grid_on"
         android:textColor="@color/widget_good"
         android:textSize="13sp"
         android:textStyle="bold" />
@@ -25,7 +25,7 @@
         android:layout_marginTop="4dp"
         android:fontFeatureSettings="tnum"
         android:maxLines="1"
-        android:text="—"
+        android:text="–"
         android:textColor="@color/widget_accent"
         android:textSize="30sp"
         android:textStyle="bold" />
@@ -47,7 +47,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="estimated backup"
+        android:text="@string/widget_estimated"
         android:textColor="@color/widget_muted"
         android:textSize="12sp" />
 
@@ -63,7 +63,7 @@
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:background="@drawable/widget_button_outage"
-        android:text="Power went out"
+        android:text="@string/outages_start"
         android:textAllCaps="false"
         android:textColor="@android:color/white"
         android:textSize="14sp"

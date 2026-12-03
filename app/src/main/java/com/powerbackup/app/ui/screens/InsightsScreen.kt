@@ -37,6 +37,10 @@ import androidx.compose.ui.unit.sp
 import com.powerbackup.app.ads.AdManager
 import com.powerbackup.app.ads.NativeAdCard
 import com.powerbackup.app.ads.findActivity
+import com.powerbackup.app.R
+import com.powerbackup.app.data.SystemKind
+import com.powerbackup.app.domain.Describe
+import androidx.compose.ui.res.stringResource
 import com.powerbackup.app.domain.Fmt
 import com.powerbackup.app.domain.OutageAnalytics
 import com.powerbackup.app.domain.PowerCalc
@@ -86,28 +90,31 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
     val emptyCell = MaterialTheme.colorScheme.surfaceContainerHighest
     val heatLow = MaterialTheme.colorScheme.primaryContainer
     val good = AppTheme.colors.good
+    val chartDesc = stringResource(R.string.insights_chart_desc)
+    val pdfTitle = stringResource(R.string.pdf_report_title)
+    val csvTitle = stringResource(R.string.outages_title)
 
-    AppScreen(title = "Insights", subtitle = "${Fmt.day(from)} – ${Fmt.day(today)}", onBack = { nav.back() }) {
-        Segmented(listOf("7 days", Fmt.month(today).substringBefore(' '), "90 days"), period, { period = it })
+    AppScreen(title = stringResource(R.string.insights_title), subtitle = "${Fmt.day(from)} – ${Fmt.day(today)}", onBack = { nav.back() }) {
+        Segmented(listOf(stringResource(R.string.insights_7_days), Fmt.monthName(today), stringResource(R.string.insights_90_days)), period, { period = it })
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("${st.count}", "outages", Modifier.weight(1f))
-            StatTile(Fmt.num(st.totalMs / 3_600_000.0) + "h", "total off", Modifier.weight(1f))
+            StatTile("${st.count}", stringResource(R.string.stat_outages), Modifier.weight(1f))
+            StatTile(Fmt.num(st.totalMs / 3_600_000.0) + " h", stringResource(R.string.insights_total_off), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(Fmt.millis(st.avgMs), "average", Modifier.weight(1f))
-            StatTile(Fmt.millis(st.longestMs), "longest", Modifier.weight(1f))
+            StatTile(Fmt.millis(st.avgMs), stringResource(R.string.insights_average), Modifier.weight(1f))
+            StatTile(Fmt.millis(st.longestMs), stringResource(R.string.insights_longest), Modifier.weight(1f))
         }
 
         AppCard {
-            Text("Hours without grid per day", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.insights_hours_per_day), style = MaterialTheme.typography.titleSmall)
             val days = st.perDayHours
             val maxH = ceil((days.maxOfOrNull { it.second } ?: 0.0).coerceAtLeast(1.0)).toFloat()
             val worst = days.maxByOrNull { it.second }
             Row(verticalAlignment = Alignment.Top) {
-                Text("${maxH.toInt()}h", style = NumberStyle.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${maxH.toInt()} h", style = NumberStyle.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Canvas(
-                    Modifier.weight(1f).height(140.dp).semantics { contentDescription = "Bar chart of daily hours without grid power" }
+                    Modifier.weight(1f).height(140.dp).semantics { contentDescription = chartDesc }
                 ) {
                     val n = days.size.coerceAtLeast(1)
                     val gap = if (n > 40) 1.dp.toPx() else 4.dp.toPx()
@@ -126,12 +133,12 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
                 }
             }
             if (worst != null && worst.second > 0) {
-                BodyMuted("Worst day: ${Fmt.day(worst.first)} — ${Fmt.hours(worst.second)}")
+                BodyMuted(stringResource(R.string.insights_worst_day, Fmt.day(worst.first), Fmt.hours(worst.second)))
             }
         }
 
         AppCard {
-            Text("When outages happen", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.insights_when), style = MaterialTheme.typography.titleSmall)
             val freq = st.hourFrequency
             val maxF = (freq.maxOrNull() ?: 0).coerceAtLeast(1)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -143,20 +150,20 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
                 }
             }
             Row {
-                listOf("12 AM", "6 AM", "12 PM", "6 PM", "11 PM").forEach { l ->
+                listOf(0, 6, 12, 18, 23).map { Fmt.hourLabel(it) }.forEach { l ->
                     Text(l, style = NumberStyle.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 }
             }
             val top = freq.withIndex().filter { it.value > 0 }.sortedByDescending { it.value }.take(2).map { it.index }.sorted()
             BodyMuted(
-                if (top.isEmpty()) "Log a few outages to see your peak hours."
-                else "Most often around " + top.joinToString(" and ") { Fmt.minuteOfDay(it * 60) } + ". Charge devices and fill water before then."
+                if (top.isEmpty()) stringResource(R.string.insights_peak_empty)
+                else stringResource(R.string.insights_peak, top.joinToString(" · ") { Fmt.minuteOfDay(it * 60) })
             )
         }
 
         AppCard {
             Row {
-                Text("Did my backup last?", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.insights_did_it_last), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Text("${st.covered} / ${st.count}", style = NumberStyle.copy(fontSize = 15.sp), color = good)
             }
             Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -165,30 +172,34 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
                 if (st.count - st.covered > 0) Box(Modifier.weight((st.count - st.covered).toFloat()).height(12.dp).background(highlight))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Legend(good, "Fully covered")
-                Legend(highlight, "Ran out · ${Fmt.millis(st.uncoveredMs)}")
+                Legend(good, stringResource(R.string.insights_covered))
+                Legend(highlight, stringResource(R.string.insights_ran_out, Fmt.millis(st.uncoveredMs)))
             }
             if (st.count > st.covered && load.backupWatts > 0) {
-                val ah = PowerCalc.batteryToCover(s, load.backupWatts, st.longestMs / 3_600_000.0)
-                Banner("A ${s.batteryCount} × $ah Ah battery bank would have covered every outage in this period.", Tone.Warn) { nav.switchTo(Routes.SIZING) }
+                val longestH = st.longestMs / 3_600_000.0
+                val msg = when (s.systemKind) {
+                    SystemKind.INVERTER -> stringResource(R.string.insights_would_cover_bank, s.batteryCount, PowerCalc.batteryToCover(s, load.backupWatts, longestH))
+                    SystemKind.GENERATOR -> stringResource(R.string.insights_would_cover_fuel, Describe.fuel(PowerCalc.fuelLph(s, load.backupWatts) * longestH, s.units))
+                    else -> stringResource(R.string.insights_would_cover_storage, Fmt.energy(PowerCalc.storageToCover(s, load.backupWatts, longestH).toDouble()))
+                }
+                Banner(msg, Tone.Warn) { nav.switchTo(Routes.SIZING) }
             }
         }
 
         NativeAdCard(large = true)
 
-        SectionTitle("Reports")
-        BodyMuted("Share a dated outage report with your electricity company, landlord or society.")
+        SectionTitle(stringResource(R.string.insights_reports))
+        BodyMuted(stringResource(R.string.insights_reports_sub))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton("Report PDF", { gate = Export.PDF }, Modifier.weight(1.3f), icon = Icons.Outlined.Lock)
+            PrimaryButton(stringResource(R.string.insights_report_pdf), { gate = Export.PDF }, Modifier.weight(1.3f), icon = Icons.Outlined.Lock)
             SecondaryButton("CSV", { gate = Export.CSV }, Modifier.weight(1f), icon = Icons.Outlined.TableChart)
         }
     }
 
     gate?.let { kind ->
         RewardGateDialog(
-            feature = if (kind == Export.PDF) "outage report" else "CSV export",
-            description = if (kind == Export.PDF) "A complaint-ready PDF with every outage’s date, time and duration, plus totals."
-            else "A spreadsheet of your full outage log for Excel or Google Sheets.",
+            feature = stringResource(if (kind == Export.PDF) R.string.insights_pdf_feature else R.string.insights_csv_feature),
+            description = stringResource(if (kind == Export.PDF) R.string.insights_pdf_desc else R.string.insights_csv_desc),
             onDismiss = { gate = null },
             onWatch = {
                 gate = null
@@ -196,10 +207,10 @@ fun InsightsScreen(vm: MainViewModel, nav: Navigator) {
                     val inRange = OutageAnalytics.inRange(outages, from, today)
                     if (kind == Export.PDF) {
                         val uri = ReportExporter.outageReportPdf(context, inRange, s, backupH, "")
-                        ReportExporter.share(context, uri, "application/pdf", "Power outage report")
+                        ReportExporter.share(context, uri, "application/pdf", pdfTitle)
                     } else {
                         val uri = ReportExporter.outageCsv(context, inRange)
-                        ReportExporter.share(context, uri, "text/csv", "Outage log")
+                        ReportExporter.share(context, uri, "text/csv", csvTitle)
                     }
                 })
             },

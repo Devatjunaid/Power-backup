@@ -10,7 +10,10 @@ import com.powerbackup.app.data.Outage
 import com.powerbackup.app.data.ScheduledCut
 import com.powerbackup.app.domain.LoadSummary
 import com.powerbackup.app.domain.PowerCalc
+import com.powerbackup.app.domain.Preset
 import com.powerbackup.app.domain.Presets
+import com.powerbackup.app.domain.Region
+import com.powerbackup.app.domain.UnitSystem
 import com.powerbackup.app.service.OutageController
 import com.powerbackup.app.service.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,7 +49,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val s = repo.settings.first()
             if (!s.onboardingDone && db.applianceDao().count() == 0) {
-                db.applianceDao().insertAll(Presets.starter)
+                db.applianceDao().insertAll(Presets.starter(s.region.market, app.resources))
             }
         }
     }
@@ -59,6 +62,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun completeOnboarding() = updateSettings { it.copy(onboardingDone = true) }
+
+    /**
+     * Applies a region's grid voltage, currency, units and sun hours. During onboarding the starter
+     * appliances are swapped for that region's typical household.
+     */
+    fun applyRegion(region: Region, units: UnitSystem = region.units, replaceStarter: Boolean = false) = viewModelScope.launch {
+        val before = repo.current()
+        repo.update {
+            it.copy(
+                region = region, regionChosen = true, units = units, gridVoltage = region.volts,
+                currency = region.currency.ifBlank { it.currency }, peakSunHours = region.sunHours,
+            )
+        }
+        if (replaceStarter && (!before.regionChosen || before.region != region)) {
+            val dao = db.applianceDao()
+            dao.getAll().forEach { dao.delete(it) }
+            dao.insertAll(Presets.starter(region.market, app.resources))
+        }
+        OutageController.refresh(app)
+    }
+
+    /** Adds medical devices to the load list, running on backup. */
+    fun addPresets(presets: List<Pair<Preset, Int>>) = changeAndRefresh {
+        presets.forEach { (p, watts) ->
+            db.applianceDao().insert(Appliance(name = app.getString(p.name), watts = watts, hoursPerDay = p.hours, surgeFactor = p.surge, onBackup = true))
+        }
+    }
+
+    fun togglePrep(id: String, done: Boolean) = updateSettings {
+        val m = it.prepDone.toMutableMap()
+        if (done) m[id] = System.currentTimeMillis() else m.remove(id)
+        it.copy(prepDone = m)
+    }
+
+    fun resetPrep() = updateSettings { it.copy(prepDone = emptyMap()) }
 
     // ----- appliances -----
     /** Runs a database change, then re-draws the widget, live notification and run-out alarm. */

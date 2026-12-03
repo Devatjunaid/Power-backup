@@ -14,8 +14,8 @@ android {
         minSdk = 26
         // Google Play requires API 36 or higher; this targets the newest platform (37).
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     buildTypes {

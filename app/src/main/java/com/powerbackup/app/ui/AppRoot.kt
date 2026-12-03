@@ -1,17 +1,14 @@
 package com.powerbackup.app.ui
 
 import android.app.Activity
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
@@ -31,13 +28,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.powerbackup.app.R
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,18 +48,20 @@ import com.powerbackup.app.ads.BannerAd
 import com.powerbackup.app.ads.findActivity
 import com.powerbackup.app.ui.screens.BackupScreen
 import com.powerbackup.app.ui.screens.BatteryScreen
+import com.powerbackup.app.ui.screens.CostScreen
 import com.powerbackup.app.ui.screens.GuideScreen
 import com.powerbackup.app.ui.screens.HomeScreen
 import com.powerbackup.app.ui.screens.InsightsScreen
 import com.powerbackup.app.ui.screens.LoadsScreen
+import com.powerbackup.app.ui.screens.MedicalScreen
 import com.powerbackup.app.ui.screens.OutagesScreen
 import com.powerbackup.app.ui.screens.PlannerScreen
+import com.powerbackup.app.ui.screens.PrepScreen
 import com.powerbackup.app.ui.screens.ScheduleScreen
 import com.powerbackup.app.ui.screens.SettingsScreen
 import com.powerbackup.app.ui.screens.SetupScreen
 import com.powerbackup.app.ui.screens.SizingScreen
 import com.powerbackup.app.ui.screens.SolarScreen
-import com.powerbackup.app.ui.splash.AnimatedSplash
 import com.powerbackup.app.ui.theme.PowerBackupTheme
 
 object Routes {
@@ -80,16 +79,22 @@ object Routes {
     const val GUIDE = "guide"
     const val SETTINGS = "settings"
     const val PLANNER = "planner"
+    const val COSTS = "costs"
+    const val MEDICAL = "medical"
+    const val PREP = "prep"
+
+    /** Routes a notification may open directly. */
+    val deepLinkable = setOf(OUTAGES, PREP, PLANNER, SCHEDULE)
 }
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val group: Set<String>)
+private data class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector, val group: Set<String>)
 
 private val tabs = listOf(
-    Tab(Routes.HOME, "Home", Icons.Outlined.Home, Icons.Filled.Home, setOf(Routes.HOME)),
-    Tab(Routes.LOADS, "Calculate", Icons.Outlined.Calculate, Icons.Filled.Calculate, setOf(Routes.LOADS, Routes.SIZING, Routes.BACKUP)),
-    Tab(Routes.OUTAGES, "Outages", Icons.Outlined.Bolt, Icons.Filled.Bolt, setOf(Routes.OUTAGES, Routes.INSIGHTS, Routes.SCHEDULE, Routes.PLANNER)),
-    Tab(Routes.SOLAR, "Solar", Icons.Outlined.WbSunny, Icons.Filled.WbSunny, setOf(Routes.SOLAR)),
-    Tab(Routes.SETTINGS, "More", Icons.Outlined.MoreHoriz, Icons.Filled.MoreHoriz, setOf(Routes.SETTINGS, Routes.BATTERY, Routes.GUIDE, Routes.SETUP)),
+    Tab(Routes.HOME, R.string.tab_home, Icons.Outlined.Home, Icons.Filled.Home, setOf(Routes.HOME, Routes.MEDICAL, Routes.PREP)),
+    Tab(Routes.LOADS, R.string.tab_calculate, Icons.Outlined.Calculate, Icons.Filled.Calculate, setOf(Routes.LOADS, Routes.SIZING, Routes.BACKUP, Routes.COSTS)),
+    Tab(Routes.OUTAGES, R.string.tab_outages, Icons.Outlined.Bolt, Icons.Filled.Bolt, setOf(Routes.OUTAGES, Routes.INSIGHTS, Routes.SCHEDULE, Routes.PLANNER)),
+    Tab(Routes.SOLAR, R.string.tab_solar, Icons.Outlined.WbSunny, Icons.Filled.WbSunny, setOf(Routes.SOLAR)),
+    Tab(Routes.SETTINGS, R.string.tab_more, Icons.Outlined.MoreHoriz, Icons.Filled.MoreHoriz, setOf(Routes.SETTINGS, Routes.BATTERY, Routes.GUIDE, Routes.SETUP)),
 )
 
 /**
@@ -115,36 +120,35 @@ class Navigator(private val nav: NavHostController, private val activity: Activi
     fun back() { nav.popBackStack() }
 }
 
+/**
+ * Root of the UI. The system splash screen stays up until settings have loaded (see MainActivity),
+ * so there is no extra in-app intro. [deepLink] is a route a notification asked to open.
+ */
 @Composable
-fun AppRoot(vm: MainViewModel = viewModel()) {
+fun AppRoot(vm: MainViewModel = viewModel(), deepLink: String? = null, onDeepLinkHandled: () -> Unit = {}) {
     val settings by vm.settings.collectAsState()
-    var splashDone by rememberSaveable { mutableStateOf(false) }
-    val s = settings
-
-    PowerBackupTheme(themeMode = s?.themeMode ?: 0, dynamicColor = s?.dynamicColor ?: false) {
-        Box(Modifier.fillMaxSize()) {
-            if (splashDone && s != null) {
-                MainScaffold(vm, startOnboarding = !s.onboardingDone)
-            }
-            AnimatedVisibility(visible = !splashDone || s == null, enter = fadeIn(), exit = fadeOut()) {
-                AnimatedSplash(onFinished = { splashDone = true })
-            }
-        }
+    val s = settings ?: return
+    PowerBackupTheme(themeMode = s.themeMode, dynamicColor = s.dynamicColor) {
+        MainScaffold(vm, startOnboarding = !s.onboardingDone, deepLink = deepLink, onDeepLinkHandled = onDeepLinkHandled)
     }
 }
 
 @Composable
-private fun MainScaffold(vm: MainViewModel, startOnboarding: Boolean) {
+private fun MainScaffold(vm: MainViewModel, startOnboarding: Boolean, deepLink: String?, onDeepLinkHandled: () -> Unit) {
     val nav = rememberNavController()
     val activity = LocalContext.current.findActivity()
     val navigator = remember(nav, activity) { Navigator(nav, activity) }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
-    var showExit by remember { mutableStateOf(false) }
     val start = remember { if (startOnboarding) Routes.ONBOARDING else Routes.HOME }
     val topLevel = remember { tabs.map { it.route }.toSet() }
 
-    BackHandler(enabled = route == Routes.HOME) { showExit = true }
+    LaunchedEffect(deepLink, startOnboarding) {
+        if (deepLink != null && !startOnboarding && deepLink in Routes.deepLinkable) {
+            nav.navigate(deepLink) { launchSingleTop = true }
+        }
+        if (deepLink != null) onDeepLinkHandled()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -159,7 +163,7 @@ private fun MainScaffold(vm: MainViewModel, startOnboarding: Boolean) {
                                 selected = selected,
                                 onClick = { if (!selected || route != tab.route) navigator.switchTo(tab.route) },
                                 icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                                label = { Text(tab.label) },
+                                label = { Text(stringResource(tab.label)) },
                             )
                         }
                     }
@@ -197,13 +201,12 @@ private fun MainScaffold(vm: MainViewModel, startOnboarding: Boolean) {
             composable(Routes.INSIGHTS) { InsightsScreen(vm, navigator) }
             composable(Routes.SCHEDULE) { ScheduleScreen(vm, navigator) }
             composable(Routes.PLANNER) { PlannerScreen(vm, navigator) }
+            composable(Routes.COSTS) { CostScreen(vm, navigator) }
+            composable(Routes.MEDICAL) { MedicalScreen(vm, navigator) }
+            composable(Routes.PREP) { PrepScreen(vm, navigator) }
             composable(Routes.BATTERY) { BatteryScreen(vm, navigator) }
             composable(Routes.GUIDE) { GuideScreen(navigator) }
             composable(Routes.SETTINGS) { SettingsScreen(vm, navigator) }
         }
-    }
-
-    if (showExit) {
-        ExitDialog(onStay = { showExit = false }, onExit = { activity?.finish() })
     }
 }

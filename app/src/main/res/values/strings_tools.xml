@@ -1,0 +1,67 @@
+<resources>
+    <!-- Medical devices -->
+    <string name="medical_title">Medical device backup</string>
+    <string name="medical_sub">Keep CPAP, oxygen or insulin cold through an outage</string>
+    <string name="medical_disclaimer">An estimate, not medical advice. Never lower a prescribed oxygen flow to save power. Ask your equipment supplier or clinician about backup batteries for your device.</string>
+    <string name="medical_devices">Devices</string>
+    <string name="medical_devices_hint">Tick what you need to keep running and enter the watts from the device label or manual.</string>
+    <string name="medical_typical">Typically %1$d W</string>
+    <string name="medical_how_long">Keep them running for</string>
+    <string name="medical_margin">Safety margin</string>
+    <string name="medical_margin_hint">Batteries age and cold weather cuts capacity. The margin keeps the plan on the safe side.</string>
+    <string name="medical_total">Medical devices: %1$d W</string>
+    <string name="medical_on_your_system">on your current system, with a %1$d%% margin</string>
+    <string name="medical_energy">Energy for %1$d h</string>
+    <string name="medical_fuel">Fuel needed</string>
+    <string name="medical_station_min">Power station, at least</string>
+    <string name="medical_no_system">You need a power station or battery of at least %1$s for these devices.</string>
+    <string name="medical_covered">Your system covers these devices for %1$d hours with the safety margin.</string>
+    <string name="medical_short">Not enough for %1$d hours. You need at least %2$s of battery just for these devices, or switch off other loads.</string>
+    <string name="medical_add">Add to my loads</string>
+    <string name="medical_added">Added to my loads</string>
+    <string name="medical_tips_title">Before you rely on it</string>
+    <string name="medical_tip_test">Test the full setup at home before an outage: charge it, unplug from the wall and run the device for an hour.</string>
+    <string name="medical_tip_dc" formatted="false">A DC cable for your CPAP (from the maker) skips the inverter and can add 10 to 20% runtime.</string>
+    <string name="medical_tip_humidifier">Turning off a CPAP’s heated humidifier can cut its power use by more than half.</string>
+    <string name="medical_tip_oxygen">Keep oxygen cylinders as a backup to a concentrator, and know how long each one lasts at your flow.</string>
+    <string name="medical_tip_insulin">Insulin in a closed fridge stays cool for several hours. A cool bag with ice packs is a good last resort.</string>
+    <string name="medical_tip_register">Ask your electricity company whether they have a priority register for people who depend on medical equipment.</string>
+    <string name="medical_tip_plan">Write down where you would go if the outage lasts longer than your backup, such as a relative’s home or a hospital.</string>
+
+    <!-- Outage checklist -->
+    <string name="prep_title">Outage checklist</string>
+    <string name="prep_sub">What to do before, during and after a power cut</string>
+    <string name="prep_reset">Clear all ticks</string>
+    <string name="prep_progress">%1$d of %2$d done</string>
+    <string name="prep_before">Before</string>
+    <string name="prep_during">During</string>
+    <string name="prep_after">After</string>
+    <string name="prep_charge_backup">Charge the backup battery to full</string>
+    <string name="prep_gen_test">Start the generator and run it under load for 10 minutes</string>
+    <string name="prep_gen_fuel">Store fresh fuel in approved cans, away from the house</string>
+    <string name="prep_co_alarm">Test the carbon monoxide alarm</string>
+    <string name="prep_phones">Charge phones and power banks</string>
+    <string name="prep_lights">Put torches or lanterns and spare batteries where you can find them in the dark</string>
+    <string name="prep_water">Fill water bottles, and the tank if your pump needs power</string>
+    <string name="prep_freezer">Turn the fridge and freezer to their coldest setting</string>
+    <string name="prep_medicine">Refill medicines and keep a few days’ supply</string>
+    <string name="prep_medical_plan">Charge medical device batteries and confirm your medical backup plan</string>
+    <string name="prep_cash">Keep some cash: card machines and ATMs may be down</string>
+    <string name="prep_food">Stock food that needs no cooking or refrigeration</string>
+    <string name="prep_radio">Have a battery or wind-up radio for news</string>
+    <string name="prep_car_fuel">Fill the car, which can also charge phones</string>
+    <string name="prep_fridge_closed">Keep the fridge and freezer closed as much as you can</string>
+    <string name="prep_unplug">Unplug computers and TVs to protect them from a surge when power returns</string>
+    <string name="prep_essentials_only">Run only essentials on backup. Use the Stretch my backup tool</string>
+    <string name="prep_gen_outside">Keep the generator outdoors, at least 6 m (20 ft) from doors and windows</string>
+    <string name="prep_gen_refuel">Switch the generator off and let it cool before refuelling</string>
+    <string name="prep_candles">Prefer battery lights to candles, and never leave a candle burning unattended</string>
+    <string name="prep_no_grill">Never use a gas stove, grill or heater indoors to heat the home</string>
+    <string name="prep_heat_cold">Dress for the temperature and keep to one room</string>
+    <string name="prep_check_neighbours">Check on older neighbours and anyone who relies on medical equipment</string>
+    <string name="prep_food_check">Throw out chilled food that has been above %1$s for more than 4 hours</string>
+    <string name="prep_recharge">Recharge the backup fully as soon as the grid is back</string>
+    <string name="prep_gen_cool">Let the generator cool, then refuel and store it</string>
+    <string name="prep_plug_back">Plug appliances back in one at a time</string>
+    <string name="prep_restock">Replace what you used: batteries, water, fuel and food</string>
+</resources>
