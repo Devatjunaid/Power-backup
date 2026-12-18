@@ -37,7 +37,6 @@ import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.PowerOff
 import androidx.compose.material.icons.outlined.PrecisionManufacturing
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
@@ -97,19 +96,17 @@ import com.powerbackup.app.widget.PowerWidget
 
 /** The one-time setup steps that make PowerBackup work on its own. */
 data class SetupStatus(
-    val autoDetect: Boolean,
     val notifications: Boolean,
     val battery: Boolean,
     val widget: Boolean,
     val tile: Boolean,
     val schedule: Boolean,
 ) {
-    val done: Int get() = listOf(autoDetect, notifications, battery, widget, tile, schedule).count { it }
-    val total: Int get() = 6
+    val done: Int get() = listOf(notifications, battery, widget, tile, schedule).count { it }
+    val total: Int get() = 5
 }
 
 fun setupStatus(context: Context, s: AppSettings, hasSchedule: Boolean) = SetupStatus(
-    autoDetect = s.autoDetect,
     notifications = Notifications.canPost(context),
     battery = context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true,
     widget = PowerWidget.isPlaced(context),
@@ -146,7 +143,6 @@ fun EssentialsScreen(vm: MainViewModel, nav: Navigator) {
     var help by remember { mutableStateOf<Pair<String, String>?>(null) }
     val open = outages.firstOrNull { it.endMillis == null }
 
-    val askThenDetect = rememberNotificationPermission { vm.setAutoDetect(true); tick++ }
     val askNotifications = rememberNotificationPermission { granted -> vm.setNotifications(granted); tick++ }
 
     ScreenColumn {
@@ -161,8 +157,8 @@ fun EssentialsScreen(vm: MainViewModel, nav: Navigator) {
                         color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp,
                     )
                     Text(
-                        if (status.done == status.total) "PowerBackup now tracks power cuts and alerts you on its own."
-                        else "Finish these steps so PowerBackup works on its own, even when the app is closed.",
+                        if (status.done == status.total) "Alerts, widget and quick tile are ready for the next cut."
+                        else "Finish these steps so alerts arrive on time and the outage timer is one tap away.",
                         color = PB.OnNavyMuted, fontSize = 13.sp,
                     )
                 }
@@ -179,27 +175,6 @@ fun EssentialsScreen(vm: MainViewModel, nav: Navigator) {
         SectionTitle("Set up once")
         ListCard(
             rows = listOf(
-                {
-                    ToggleRow(
-                        "Detect power cuts automatically",
-                        "Notices when your phone stops charging from the wall",
-                        s.autoDetect, Icons.Outlined.PowerOff,
-                    ) { on -> if (on) askThenDetect() else { vm.setAutoDetect(false); tick++ } }
-                },
-                {
-                    if (s.autoDetect) {
-                        ToggleRow(
-                            "Start the timer without asking",
-                            if (s.autoStart) "Starts and stops on its own" else "Asks you first with a notification",
-                            s.autoStart, Icons.Outlined.Timer,
-                        ) { on -> vm.updateSettings { it.copy(autoStart = on) } }
-                    } else {
-                        Text(
-                            "Works when the phone charges from a socket that is not on the inverter or UPS. When the grid fails, charging stops and PowerBackup starts your outage timer.",
-                            fontSize = 12.sp, color = PB.Muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        )
-                    }
-                },
                 {
                     SetupRow(Icons.Outlined.NotificationsActive, "Allow alerts", "Cut reminders, low backup and food safety", status.notifications) {
                         askNotifications()

@@ -3,8 +3,6 @@
 - **New Essentials tab** (replaces the Solar tab; Solar is now under Calculate): one place that shows
   what to set up, what to do during a cut, and every feature in the app grouped with one-line descriptions.
   Home shows a "Finish setup (x of 6)" banner until setup is complete.
-- **Automatic power-cut detection** (opt-in): notices when the phone stops charging from the wall and
-  asks to start the outage timer, or starts and stops it on its own.
 - **Home-screen widget**: grid status, live outage timer, backup left, next cut and a one-tap button.
 - **Quick Settings tile**: start or stop the outage timer from the notification shade.
 - **Reliable alerts step**: opens the app's battery settings so alerts are not delayed (Xiaomi, Oppo, Vivo, Infinix).

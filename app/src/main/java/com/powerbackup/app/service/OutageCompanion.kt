@@ -65,7 +65,6 @@ object OutageCompanion {
         if (dao.findOpen() == null) {
             dao.insert(Outage(startMillis = System.currentTimeMillis(), type = OutageType.UNSCHEDULED, autoDetected = auto))
         }
-        Notifications.cancel(app, Notifications.ID_DETECT)
         sync(app)
     }
 
@@ -74,7 +73,6 @@ object OutageCompanion {
         val app = context.applicationContext as PowerBackupApp
         val dao = app.database.outageDao()
         dao.findOpen()?.let { dao.update(it.copy(endMillis = System.currentTimeMillis())) }
-        Notifications.cancel(app, Notifications.ID_DETECT)
         sync(app)
     }
 

@@ -97,7 +97,7 @@ object DataBackup {
         put("testMinutes", s.testMinutes); put("testLoadWatts", s.testLoadWatts)
         put("themeMode", s.themeMode); put("outageNotify", s.outageNotify)
         put("lowBackupAlert", s.lowBackupAlert); put("lowBackupMinutes", s.lowBackupMinutes)
-        put("autoStart", s.autoStart); put("foodAlert", s.foodAlert); put("fuelPrice", s.fuelPrice)
+        put("foodAlert", s.foodAlert); put("fuelPrice", s.fuelPrice)
         put("genTankLiters", s.genTankLiters); put("stationWh", s.stationWh)
     }
 
@@ -130,7 +130,6 @@ object DataBackup {
         outageNotify = j.optBoolean("outageNotify", d.outageNotify),
         lowBackupAlert = j.optBoolean("lowBackupAlert", d.lowBackupAlert),
         lowBackupMinutes = j.optInt("lowBackupMinutes", d.lowBackupMinutes).coerceIn(5, 60),
-        autoStart = j.optBoolean("autoStart", d.autoStart),
         foodAlert = j.optBoolean("foodAlert", d.foodAlert),
         fuelPrice = j.optDouble("fuelPrice", d.fuelPrice).coerceAtLeast(0.0),
         genTankLiters = j.optDouble("genTankLiters", d.genTankLiters).coerceIn(0.5, 500.0),

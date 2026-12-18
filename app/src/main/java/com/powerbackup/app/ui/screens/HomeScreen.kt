@@ -173,7 +173,7 @@ fun HomeScreen(vm: MainViewModel, nav: Navigator) {
         val setup = remember(s, cuts.isNotEmpty(), tick) { setupStatus(context, s, cuts.isNotEmpty()) }
         if (setup.done < setup.total) {
             Banner(
-                "Finish setup (${setup.done} of ${setup.total}): detect cuts automatically, add the widget and make alerts reliable.",
+                "Finish setup (${setup.done} of ${setup.total}): reliable alerts, home-screen widget and quick tile.",
                 Tone.Good, Icons.Outlined.TaskAlt,
             ) { nav.switchTo(Routes.ESSENTIALS) }
         }

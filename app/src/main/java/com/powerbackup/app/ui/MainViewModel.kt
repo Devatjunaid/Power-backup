@@ -14,7 +14,6 @@ import com.powerbackup.app.domain.LoadSummary
 import com.powerbackup.app.domain.PowerCalc
 import com.powerbackup.app.domain.Presets
 import com.powerbackup.app.service.OutageCompanion
-import com.powerbackup.app.service.PowerWatch
 import com.powerbackup.app.service.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,11 +105,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearOutages() = viewModelScope.launch { db.outageDao().clear(); OutageCompanion.sync(app) }
 
     // ----- essentials -----
-    fun setAutoDetect(enabled: Boolean) = viewModelScope.launch {
-        repo.update { it.copy(autoDetect = enabled) }
-        PowerWatch.apply(app, enabled)
-    }
-
     fun togglePrep(id: String) = updateSettings {
         val m = it.prepDone.toMutableMap()
         if (m.remove(id) == null) m[id] = System.currentTimeMillis()

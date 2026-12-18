@@ -5,7 +5,6 @@ import com.powerbackup.app.data.AppDatabase
 import com.powerbackup.app.data.SettingsRepository
 import com.powerbackup.app.service.Notifications
 import com.powerbackup.app.service.OutageCompanion
-import com.powerbackup.app.service.PowerWatch
 import com.powerbackup.app.service.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +25,6 @@ class PowerBackupApp : Application() {
         appScope.launch {
             runCatching { ReminderScheduler.reschedule(this@PowerBackupApp) }
             runCatching { OutageCompanion.sync(this@PowerBackupApp) }
-            runCatching { PowerWatch.restore(this@PowerBackupApp) }
         }
     }
 }

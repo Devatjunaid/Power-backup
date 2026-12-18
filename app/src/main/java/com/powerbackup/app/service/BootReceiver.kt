@@ -21,7 +21,6 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 ReminderScheduler.reschedule(app)
                 OutageCompanion.sync(app)
-                PowerWatch.restore(app)
             } finally {
                 pending.finish()
             }

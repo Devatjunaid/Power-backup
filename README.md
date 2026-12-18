@@ -21,23 +21,17 @@ Native Android app (Kotlin + Jetpack Compose, Material 3, Room, DataStore, AdMob
 | 12 | More / Settings | Appearance (system/light/dark), notifications, calculation defaults, backup & restore, CSV export, clear log, consent, rate, privacy |
 | 13 | What can I run? | Tick appliances, set the hours you need, see runtime live (uses remaining energy during an outage), overload check, "switch off X" suggestion, save as backup loads |
 | 14 | Energy & bill | Monthly units and cost per appliance, share of bill, what-if hours slider, savings tips, solar offset |
-| 15 | Essentials (bottom tab) | Setup checklist (auto-detect, alerts, battery optimisation, widget, Quick Settings tile, schedule), fridge & freezer food-safety timer, "before a cut" checklist, map of every feature |
+| 15 | Essentials (bottom tab) | Setup checklist (alerts, battery optimisation, widget, Quick Settings tile, schedule), fridge & freezer food-safety timer, "before a cut" checklist, map of every feature |
 | 16 | Generator & power station | Generator size from running + starting watts, fuel use, runtime per tank, running cost; power-station runtime by capacity, output check, per-appliance runtime |
 
 Bottom tabs: Home · Calculate · Outages · Essentials · More (Solar moved under Calculate).
 
 ## Essentials
 
-- **Automatic power-cut detection** (opt-in): a small foreground service (`specialUse`) listens for the
-  charger being unplugged / plugged in. It either asks with a notification or starts/stops the outage
-  timer by itself. Works when the phone charges from a socket that is not on the inverter.
 - **Home-screen widget** (`PowerWidgetProvider`): grid status, live outage chronometer, backup left,
   next cut, and a one-tap Power went out / Power is back button.
 - **Quick Settings tile** (`OutageTileService`): start or stop the outage timer from the shade.
 - **Food-safety alert**: 4 hours into an outage (fridge limit, USDA guidance).
-
-**Play Console:** the `specialUse` foreground service needs a short declaration in App content →
-Foreground service permissions (text is in the manifest `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`).
 
 ## Outage companion
 

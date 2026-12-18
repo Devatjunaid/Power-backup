@@ -18,13 +18,10 @@ object Notifications {
     const val CHANNEL_REMINDERS = "reminders"
     const val CHANNEL_OUTAGE = "outage_timer"
     const val CHANNEL_ALERTS = "backup_alerts"
-    const val CHANNEL_WATCH = "power_watch"
 
     const val ID_OUTAGE = 1
     const val ID_LOW_BACKUP = 2
     const val ID_REMINDER = 3
-    const val ID_WATCH = 4
-    const val ID_DETECT = 5
     const val ID_FOOD = 6
 
     fun ensureChannels(context: Context) {
@@ -38,10 +35,6 @@ object Notifications {
                 },
                 NotificationChannel(CHANNEL_ALERTS, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH).apply {
                     description = context.getString(R.string.channel_alerts_desc)
-                },
-                NotificationChannel(CHANNEL_WATCH, context.getString(R.string.channel_watch), NotificationManager.IMPORTANCE_MIN).apply {
-                    description = context.getString(R.string.channel_watch_desc)
-                    setShowBadge(false)
                 },
             )
         )
