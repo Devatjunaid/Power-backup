@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Power
@@ -155,6 +156,12 @@ fun OutagesScreen(vm: MainViewModel, nav: Navigator) {
                 }
             }
             Banner("What can I keep running? Plan your loads for the time that's left.", Tone.Warn, Icons.Outlined.Bolt) { nav.go(Routes.PLANNER) }
+            val fridgeLeft = open.startMillis + com.powerbackup.app.domain.FoodSafety.FRIDGE_SAFE_MS - now
+            Banner(
+                if (fridgeLeft > 0) "Fridge food stays safe for about ${Fmt.millis(fridgeLeft)} more. Keep the doors closed."
+                else "4+ hours without power: throw out fridge meat, milk and leftovers that feel warm.",
+                if (fridgeLeft > 0) Tone.Info else Tone.Bad, Icons.Outlined.Kitchen,
+            ) { nav.switchTo(Routes.ESSENTIALS) }
         } else {
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {

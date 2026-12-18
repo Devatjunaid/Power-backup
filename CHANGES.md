@@ -1,3 +1,20 @@
+# PowerBackup 1.3.0 — changes since 1.2.0
+
+- **New Essentials tab** (replaces the Solar tab; Solar is now under Calculate): one place that shows
+  what to set up, what to do during a cut, and every feature in the app grouped with one-line descriptions.
+  Home shows a "Finish setup (x of 6)" banner until setup is complete.
+- **Automatic power-cut detection** (opt-in): notices when the phone stops charging from the wall and
+  asks to start the outage timer, or starts and stops it on its own.
+- **Home-screen widget**: grid status, live outage timer, backup left, next cut and a one-tap button.
+- **Quick Settings tile**: start or stop the outage timer from the notification shade.
+- **Reliable alerts step**: opens the app's battery settings so alerts are not delayed (Xiaomi, Oppo, Vivo, Infinix).
+- **Fridge & freezer food-safety timer** during outages, with an alert after 4 hours; also shown on the live outage screen.
+- **"Before a cut" checklist**: phones, water, torch, ice, surge, generator.
+- **Generator & power station calculator**: generator size from running + starting watts, fuel use,
+  hours per tank, cost per hour and for the last 30 days of outages; power-station runtime, output check
+  and per-appliance runtime; carbon-monoxide safety warning.
+- Lint fixes: locale-aware day names on the Schedule screen; ad unit IDs read in a configuration-aware way.
+
 # PowerBackup 1.2.0 — changes since 1.1.0
 
 - **Bolder redesign**: every screen opens with a deep gradient header section that runs under the status bar

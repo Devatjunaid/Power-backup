@@ -5,4 +5,14 @@
     <string name="channel_outage_desc">Live timer while an outage is being logged, with a Power is back button</string>
     <string name="channel_alerts">Low backup alerts</string>
     <string name="channel_alerts_desc">Warns shortly before your estimated backup runs out</string>
+    <string name="channel_watch">Power cut detection</string>
+    <string name="channel_watch_desc">Quiet notification shown while PowerBackup watches your charger for power cuts</string>
+    <string name="widget_label">Power status</string>
+    <string name="widget_description">Grid status, live outage timer, backup left and next cut, with a one-tap button</string>
+    <string name="tile_label">Power cut</string>
+    <string name="widget_grid_on">Grid on</string>
+    <string name="widget_dash">—</string>
+    <string name="widget_backup_hint">backup at your typical load</string>
+    <string name="widget_no_cuts">No cuts scheduled</string>
+    <string name="widget_power_out">Power went out</string>
 </resources>

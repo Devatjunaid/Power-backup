@@ -71,7 +71,7 @@ fun SolarScreen(vm: MainViewModel, nav: Navigator) {
     val bankV = PowerCalc.systemVoltage(s)
 
     ScreenColumn {
-        ScreenHeader("Solar size", subtitle = "Size panels for your loads")
+        ScreenHeader("Solar size", subtitle = "Size panels for your loads", onBack = { nav.back() })
 
         AppCard {
             Text("Sunshine at your location", style = MaterialTheme.typography.titleSmall)

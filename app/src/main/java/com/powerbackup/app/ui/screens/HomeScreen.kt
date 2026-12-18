@@ -31,10 +31,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -158,6 +164,18 @@ fun HomeScreen(vm: MainViewModel, nav: Navigator) {
             ) { nav.open(Routes.SCHEDULE) }
         } else {
             Banner("Add your area’s load-shedding schedule to get a reminder before each cut.", Tone.Info, Icons.Outlined.Schedule) { nav.open(Routes.SCHEDULE) }
+        }
+
+        // ---- Essentials setup nudge ----
+        val context = LocalContext.current
+        var tick by remember { mutableIntStateOf(0) }
+        LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
+        val setup = remember(s, cuts.isNotEmpty(), tick) { setupStatus(context, s, cuts.isNotEmpty()) }
+        if (setup.done < setup.total) {
+            Banner(
+                "Finish setup (${setup.done} of ${setup.total}): detect cuts automatically, add the widget and make alerts reliable.",
+                Tone.Good, Icons.Outlined.TaskAlt,
+            ) { nav.switchTo(Routes.ESSENTIALS) }
         }
 
         // ---- Month stats ----

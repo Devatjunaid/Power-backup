@@ -36,12 +36,12 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -62,6 +62,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -72,6 +74,8 @@ import com.powerbackup.app.ads.findActivity
 import com.powerbackup.app.ui.screens.BackupScreen
 import com.powerbackup.app.ui.screens.BatteryScreen
 import com.powerbackup.app.ui.screens.EnergyScreen
+import com.powerbackup.app.ui.screens.EssentialsScreen
+import com.powerbackup.app.ui.screens.GeneratorScreen
 import com.powerbackup.app.ui.screens.GuideScreen
 import com.powerbackup.app.ui.screens.HomeScreen
 import com.powerbackup.app.ui.screens.InsightsScreen
@@ -105,15 +109,18 @@ object Routes {
     const val SETTINGS = "settings"
     const val ENERGY = "energy"
     const val PLANNER = "planner"
+    const val ESSENTIALS = "essentials"
+    const val GENERATOR = "generator"
+    const val GENERATOR_PATTERN = "generator?tab={tab}"
 }
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val group: Set<String>)
 
 private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Outlined.Home, Icons.Filled.Home, setOf(Routes.HOME)),
-    Tab(Routes.LOADS, "Calculate", Icons.Outlined.Calculate, Icons.Filled.Calculate, setOf(Routes.LOADS, Routes.SIZING, Routes.BACKUP, Routes.PLANNER, Routes.ENERGY)),
+    Tab(Routes.LOADS, "Calculate", Icons.Outlined.Calculate, Icons.Filled.Calculate, setOf(Routes.LOADS, Routes.SIZING, Routes.BACKUP, Routes.PLANNER, Routes.ENERGY, Routes.SOLAR)),
     Tab(Routes.OUTAGES, "Outages", Icons.Outlined.Bolt, Icons.Filled.Bolt, setOf(Routes.OUTAGES, Routes.INSIGHTS, Routes.SCHEDULE)),
-    Tab(Routes.SOLAR, "Solar", Icons.Outlined.WbSunny, Icons.Filled.WbSunny, setOf(Routes.SOLAR)),
+    Tab(Routes.ESSENTIALS, "Essentials", Icons.Outlined.TaskAlt, Icons.Filled.TaskAlt, setOf(Routes.ESSENTIALS, Routes.GENERATOR_PATTERN)),
     Tab(Routes.SETTINGS, "More", Icons.Outlined.MoreHoriz, Icons.Filled.MoreHoriz, setOf(Routes.SETTINGS, Routes.BATTERY, Routes.GUIDE, Routes.SETUP)),
 )
 
@@ -228,6 +235,11 @@ private fun MainScaffold(vm: MainViewModel, startOnboarding: Boolean) {
             composable(Routes.SETTINGS) { SettingsScreen(vm, navigator) }
             composable(Routes.ENERGY) { EnergyScreen(vm, navigator) }
             composable(Routes.PLANNER) { PlannerScreen(vm, navigator) }
+            composable(Routes.ESSENTIALS) { EssentialsScreen(vm, navigator) }
+            composable(
+                Routes.GENERATOR_PATTERN,
+                arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = 0 }),
+            ) { entry -> GeneratorScreen(vm, navigator, entry.arguments?.getInt("tab") ?: 0) }
         }
     }
 

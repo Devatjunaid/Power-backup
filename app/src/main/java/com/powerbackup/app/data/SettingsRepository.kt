@@ -60,6 +60,17 @@ data class AppSettings(
     /** Alert shortly before the estimated backup runs out during an outage. */
     val lowBackupAlert: Boolean = true,
     val lowBackupMinutes: Int = 15,
+    /** Auto-detect: start the outage timer by itself instead of asking first. */
+    val autoStart: Boolean = false,
+    /** Fridge / freezer food-safety alert during long outages. */
+    val foodAlert: Boolean = true,
+    val fuelPrice: Double = 0.0,
+    val genTankLiters: Double = 5.0,
+    val stationWh: Int = 1024,
+    /** Set once the Quick Settings tile has been added. */
+    val tileAdded: Boolean = false,
+    /** "Before a cut" checklist: item id -> time it was ticked. */
+    val prepDone: Map<String, Long> = emptyMap(),
 )
 
 class SettingsRepository(private val context: Context) {
@@ -95,6 +106,13 @@ class SettingsRepository(private val context: Context) {
         val outageNotify = booleanPreferencesKey("outage_notify")
         val lowBackupAlert = booleanPreferencesKey("low_backup_alert")
         val lowBackupMinutes = intPreferencesKey("low_backup_minutes")
+        val autoStart = booleanPreferencesKey("auto_start")
+        val foodAlert = booleanPreferencesKey("food_alert")
+        val fuelPrice = doublePreferencesKey("fuel_price")
+        val genTank = doublePreferencesKey("gen_tank")
+        val stationWh = intPreferencesKey("station_wh")
+        val tileAdded = booleanPreferencesKey("tile_added")
+        val prep = stringPreferencesKey("prep_done")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { read(it) }
@@ -132,6 +150,13 @@ class SettingsRepository(private val context: Context) {
             outageNotify = p[K.outageNotify] ?: d.outageNotify,
             lowBackupAlert = p[K.lowBackupAlert] ?: d.lowBackupAlert,
             lowBackupMinutes = p[K.lowBackupMinutes] ?: d.lowBackupMinutes,
+            autoStart = p[K.autoStart] ?: d.autoStart,
+            foodAlert = p[K.foodAlert] ?: d.foodAlert,
+            fuelPrice = p[K.fuelPrice] ?: d.fuelPrice,
+            genTankLiters = p[K.genTank] ?: d.genTankLiters,
+            stationWh = p[K.stationWh] ?: d.stationWh,
+            tileAdded = p[K.tileAdded] ?: d.tileAdded,
+            prepDone = decodeMap(p[K.prep]),
         )
     }
 
@@ -171,6 +196,13 @@ class SettingsRepository(private val context: Context) {
             p[K.outageNotify] = n.outageNotify
             p[K.lowBackupAlert] = n.lowBackupAlert
             p[K.lowBackupMinutes] = n.lowBackupMinutes
+            p[K.autoStart] = n.autoStart
+            p[K.foodAlert] = n.foodAlert
+            p[K.fuelPrice] = n.fuelPrice
+            p[K.genTank] = n.genTankLiters
+            p[K.stationWh] = n.stationWh
+            p[K.tileAdded] = n.tileAdded
+            p[K.prep] = encodeMap(n.prepDone)
         }
     }
 

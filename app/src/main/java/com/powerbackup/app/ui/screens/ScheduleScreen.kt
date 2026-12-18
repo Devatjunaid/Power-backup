@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -70,7 +71,6 @@ import com.powerbackup.app.ui.theme.PB
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
@@ -100,7 +100,7 @@ fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), fontSize = 11.sp, color = if (sel) Color.White else PB.Muted)
+                    Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalConfiguration.current.locales[0]), fontSize = 11.sp, color = if (sel) Color.White else PB.Muted)
                     Text("${d.dayOfMonth}", style = NumberStyle.copy(fontSize = 15.sp), color = if (sel) Color.White else PB.Ink)
                 }
             }
@@ -144,7 +144,7 @@ fun ScheduleScreen(vm: MainViewModel, nav: Navigator) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("${Fmt.minuteOfDay(c.startMinute)} – ${Fmt.minuteOfDay(c.endMinute)}", style = MaterialTheme.typography.titleSmall)
-                    Text("${Fmt.hours(c.lengthMinutes / 60.0)} · every ${day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}", fontSize = 12.sp, color = PB.Muted)
+                    Text("${Fmt.hours(c.lengthMinutes / 60.0)} · every ${day.dayOfWeek.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])}", fontSize = 12.sp, color = PB.Muted)
                 }
                 if (short > 0) StatusBadge("Short by ${Fmt.hours(short / 60.0)}", Tone.Bad) else StatusBadge("Backup covers it", Tone.Good)
                 IconButton(onClick = { vm.deleteCut(c) }) { Icon(Icons.Outlined.Delete, contentDescription = "Delete cut", tint = PB.Muted) }
@@ -194,7 +194,7 @@ private fun AddCutDialog(defaultDay: Int, onDismiss: () -> Unit, onAdd: (List<Sc
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     DayOfWeek.values().forEach { d ->
                         Box(Modifier.weight(1f)) {
-                            Pill(d.getDisplayName(TextStyle.NARROW, Locale.getDefault()), d.value in days) {
+                            Pill(d.getDisplayName(TextStyle.NARROW, LocalConfiguration.current.locales[0]), d.value in days) {
                                 days = if (d.value in days) days - d.value else days + d.value
                             }
                         }

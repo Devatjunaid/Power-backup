@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdListener
@@ -44,10 +45,11 @@ import com.powerbackup.app.ui.theme.PB
 fun BannerAd(modifier: Modifier = Modifier) {
     if (!AdManager.adsReady) return
     val context = LocalContext.current
+    val unitId = stringResource(R.string.ad_unit_banner)
     var loaded by remember { mutableStateOf(false) }
     val adView = remember {
         AdView(context).apply {
-            adUnitId = context.getString(R.string.ad_unit_banner)
+            adUnitId = unitId
             setAdSize(AdSize.BANNER)
             adListener = object : AdListener() {
                 override fun onAdLoaded() { loaded = true }
@@ -73,12 +75,13 @@ fun BannerAd(modifier: Modifier = Modifier) {
 fun NativeAdCard(modifier: Modifier = Modifier, large: Boolean = false) {
     if (!AdManager.adsReady) return
     val context = LocalContext.current
+    val nativeUnitId = stringResource(R.string.ad_unit_native)
     var nativeAd by remember { mutableStateOf<NativeAd?>(null) }
 
     DisposableEffect(Unit) {
         // The ad can arrive after the user has left the screen; destroy it instead of leaking it.
         var disposed = false
-        AdLoader.Builder(context, context.getString(R.string.ad_unit_native))
+        AdLoader.Builder(context, nativeUnitId)
             .forNativeAd { ad ->
                 if (disposed) ad.destroy() else { nativeAd?.destroy(); nativeAd = ad }
             }
